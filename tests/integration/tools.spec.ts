@@ -36,8 +36,16 @@ test('lists the expected tools', async () => {
 test('servers_list returns configured servers', async () => {
   const result = await callTool(client, 'servers_list', {});
   expect(result.isError).not.toBe(true);
-  const parsed = JSON.parse(toolText(result)) as Array<{ id: string }>;
+  const parsed = JSON.parse(toolText(result)) as Array<{
+    id: string;
+    description?: string;
+  }>;
   expect(parsed.map((server) => server.id)).toEqual(['alpha', 'beta', 'write']);
+  expect(parsed.map((server) => server.description)).toEqual([
+    'General coding and repository work',
+    'Data analysis, reporting, and dashboards',
+    'Writable scratch environment for eval runs',
+  ]);
 });
 
 test('server_get returns the details of alpha and beta', async () => {
@@ -45,6 +53,7 @@ test('server_get returns the details of alpha and beta', async () => {
   expect(alpha.isError).not.toBe(true);
   expect(JSON.parse(toolText(alpha))).toMatchObject({
     id: 'alpha',
+    description: 'General coding and repository work',
     url: `http://127.0.0.1:${SERVERS.alpha.port}`,
     auth: 'basic',
   });

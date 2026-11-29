@@ -7,7 +7,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'servers_list',
-    'List configured OpenCode servers.',
+    'List configured OpenCode servers. Each entry includes a description when configured, stating what that server is best used for.',
     {},
     { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     async () => {
@@ -17,7 +17,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'server_get',
-    'Get one configured OpenCode server.',
+    'Get one configured OpenCode server, including its description when configured.',
     {
       server: z
         .string()

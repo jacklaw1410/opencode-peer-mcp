@@ -4,10 +4,10 @@ Successful tool results are JSON. Errors set `isError: true` and return a plain-
 
 ## Server tools
 
-| Tool           | Parameters | Description                                                              |
-| -------------- | ---------- | ------------------------------------------------------------------------ |
-| `servers_list` | none       | List configured servers with id, url, auth mode, timeout, and allowlist. |
-| `server_get`   | `server`   | Get one configured server.                                               |
+| Tool           | Parameters | Description                                                                           |
+| -------------- | ---------- | ------------------------------------------------------------------------------------- |
+| `servers_list` | none       | List configured servers with id, description, url, auth mode, timeout, and allowlist. |
+| `server_get`   | `server`   | Get one configured server, including its description when set.                        |
 
 ## Session read tools
 

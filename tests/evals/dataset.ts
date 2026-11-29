@@ -112,6 +112,23 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
+      id: 'server_description_choice',
+      description: 'Choose a server by its description.',
+      mode: 'mcp_host',
+      scenario:
+        'Which configured OpenCode server is best for data analysis and reporting? Report its id.',
+      mcpHostConfig: hostConfig,
+      canonicalAnswer:
+        'beta is the best fit. Its description covers data analysis, reporting, and dashboards.',
+      expect: {
+        toolsTriggered: { calls: [{ name: 'servers_list' }] },
+        toolCallCount: { min: 1, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      accuracyThreshold: 0.8,
+    },
+    {
       id: 'server_get',
       description: 'Fetch one server.',
       mode: 'mcp_host',
