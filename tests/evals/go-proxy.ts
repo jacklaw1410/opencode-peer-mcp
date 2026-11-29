@@ -115,6 +115,31 @@ export function opensNewConversation(
   return false;
 }
 
+// Responses continuations refer to prior output items. Each session owns its
+// own item store so concurrent conversations cannot resolve each other's ids.
+function itemReferenceIds(
+  path: string,
+  body: Uint8Array | undefined,
+): string[] {
+  if (path !== '/v1/responses' || !body) return [];
+  try {
+    const payload: unknown = JSON.parse(Buffer.from(body).toString('utf8'));
+    if (!isObject(payload) || !Array.isArray(payload.input)) return [];
+    return payload.input.flatMap((item) =>
+      isObject(item) && item.type === 'item_reference' ? [String(item.id)] : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
+function sameBody(
+  a: Uint8Array | undefined,
+  b: Uint8Array | undefined,
+): boolean {
+  return a !== undefined && b !== undefined && Buffer.from(a).equals(b);
+}
+
 function copyHeaders(source: IncomingHttpHeaders, drop: Set<string>): Headers {
   const headers = new Headers();
   for (const [name, value] of Object.entries(source)) {
@@ -188,13 +213,61 @@ function logExchange(
   appendFileSync(file, `${JSON.stringify(line)}\n`);
 }
 
+interface SessionState {
+  id: string;
+  items: ItemStore;
+  completed: boolean;
+  pendingBody?: Uint8Array;
+}
+
 export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
   const upstream = options.upstream ?? DEFAULT_UPSTREAM;
   const upstreamTimeoutMs =
     options.upstreamTimeoutMs ?? DEFAULT_UPSTREAM_TIMEOUT_MS;
-  let sessionId = `ses_${randomUUID()}`;
   const expectedAuth = `Bearer ${options.clientToken}`;
-  let items: ItemStore = new Map();
+  const sessions = new Map<string, SessionState>();
+  let lastSession: SessionState | undefined;
+
+  function newSession(body?: Uint8Array): SessionState {
+    const session: SessionState = {
+      id: `ses_${randomUUID()}`,
+      items: new Map(),
+      completed: false,
+      pendingBody: body,
+    };
+    sessions.set(session.id, session);
+    lastSession = session;
+    return session;
+  }
+
+  // A continuation belongs to the session that owns its referenced items.
+  // A fresh conversation starts a new session unless it is a retry of the
+  // previous unfinished request, which must keep the same Go session.
+  function sessionForRequest(
+    path: string,
+    body: Uint8Array | undefined,
+  ): SessionState {
+    const refs = itemReferenceIds(path, body);
+    if (refs.length > 0) {
+      for (const session of sessions.values()) {
+        if (refs.every((id) => session.items.has(id))) {
+          lastSession = session;
+          return session;
+        }
+      }
+    }
+    if (!opensNewConversation(path, body) && lastSession) {
+      return lastSession;
+    }
+    if (
+      lastSession &&
+      !lastSession.completed &&
+      sameBody(lastSession.pendingBody, body)
+    ) {
+      return lastSession;
+    }
+    return newSession(body);
+  }
 
   async function forward(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -243,13 +316,8 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
       }
     }
 
-    if (opensNewConversation(url.pathname, body)) {
-      sessionId = `ses_${randomUUID()}`;
-      // Responses item references are conversation-local. Drop them with the
-      // session so a later case cannot resolve an earlier case's tool output.
-      items = new Map();
-    }
-    headers.set('x-opencode-session', sessionId);
+    const session = sessionForRequest(url.pathname, body);
+    headers.set('x-opencode-session', session.id);
 
     const translate = url.pathname === '/v1/responses';
     let upstreamPath = url.pathname.slice('/v1'.length);
@@ -262,7 +330,7 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
       try {
         const chat = responsesToChat(
           JSON.parse(Buffer.from(body).toString('utf8')) as JsonObject,
-          items,
+          session.items,
         );
         upstreamPath = '/chat/completions';
         upstreamBody = new Uint8Array(Buffer.from(JSON.stringify(chat)));
@@ -289,10 +357,11 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
       );
       const payload = Buffer.from(await upstreamRes.arrayBuffer());
       stopTimer();
+      if (upstreamRes.ok) session.completed = true;
       logExchange(options.logFile, {
         path: url.pathname,
         status: upstreamRes.status,
-        session: sessionId,
+        session: session.id,
         request: body,
         response: payload,
       });
@@ -302,7 +371,7 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
               JSON.stringify(
                 chatToResponses(
                   JSON.parse(payload.toString('utf8')) as JsonObject,
-                  items,
+                  session.items,
                 ),
               ),
             )
