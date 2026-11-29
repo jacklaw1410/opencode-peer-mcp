@@ -1,0 +1,82 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "no_tool_arithmetic",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Answer without calling a tool.",
+        "scenario": "What is 2+2?",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (0) is within expected range"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "assertionPassRate": 1,
+      "assertionPassRateCI": {
+        "lower": 0.6791045637972493,
+        "upper": 1
+      },
+      "infrastructureErrorRate": 0,
+      "iterationResults": [
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false
+        }
+      ],
+      "infrastructureErrorCount": 0
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  }
+}

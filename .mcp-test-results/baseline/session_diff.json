@@ -1,0 +1,432 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_diff",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Get diffs.",
+        "scenario": "Show the diff for session <session-id> on server 'alpha'.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (4) is within expected range"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 0.25,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_diff",
+            "arguments": {
+              "server": "alpha",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "alpha",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_status",
+            "arguments": {
+              "server": "alpha",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_messages",
+            "arguments": {
+              "server": "alpha",
+              "session_id": "<session-id>",
+              "limit": 10
+            },
+            "status": "unexpected"
+          }
+        ],
+        "missed": []
+      },
+      "assertionPassRate": 1,
+      "assertionPassRateCI": {
+        "lower": 0.6791045637972493,
+        "upper": 1
+      },
+      "infrastructureErrorRate": 0,
+      "iterationResults": [
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>",
+                  "limit": 50
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>",
+                  "limit": 200
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>",
+                  "context": 3
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>",
+                  "limit": 20
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>",
+                  "limit": 10
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        }
+      ],
+      "infrastructureErrorCount": 0
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 0.25,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 0.4
+}

@@ -1,0 +1,277 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "compare_sessions_summary",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Compare sessions and summarize differences.",
+        "scenario": "Compare session <session-id> on 'alpha' with session <session-id> on 'beta', then summarize the differences in title and activity.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The response comprehensively compares the two sessions, correctly stating that both titles are identical ('peer-mcp-fixture') and accurately summarizing the key activity difference: alpha has busy/idle timestamps and a succeeded outcome, while beta has no activity and was never run. It also notes both were created during the same run within 1 ms. No key aspects are missing.",
+          "judgeName": "completeness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 1,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "sessions_compare",
+            "arguments": {
+              "server_a": "alpha",
+              "session_a": "<session-id>",
+              "server_b": "beta",
+              "session_b": "<session-id>"
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      },
+      "assertionPassRate": 1,
+      "assertionPassRateCI": {
+        "lower": 0.6791045637972493,
+        "upper": 1
+      },
+      "infrastructureErrorRate": 0,
+      "iterationResults": [
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "beta",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        }
+      ],
+      "infrastructureErrorCount": 0
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 1,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 1
+}
