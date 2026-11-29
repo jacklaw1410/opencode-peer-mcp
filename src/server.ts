@@ -219,7 +219,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'sessions_search',
-    'Search sessions across configured servers. Returns matching sessions with their ids and titles; no follow-up calls needed. Omit the servers parameter to search all configured servers; do not call servers_list first.',
+    'Search sessions across all configured servers in one call. Each result is a full session record that includes its id, title, and time.updated. Use those fields directly for topic and recency questions; do not call servers_list, sessions_list, session_get, or session_status to confirm. Omit the servers parameter to search all configured servers.',
     {
       servers: z
         .array(z.string().min(1))

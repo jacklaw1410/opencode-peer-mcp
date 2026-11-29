@@ -90,6 +90,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
   // Write cases run against a dedicated server/session so read cases never
   // observe the state they mutate.
   const writeServer = 'write';
+  const now = new Date().toISOString();
   const workDir = `${EVAL_LAYOUT.root}/work`;
 
   const standalone: EvalCase[] = [
@@ -394,8 +395,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       id: 'search_recent_sessions',
       description: 'Search and filter sessions by topic and recency.',
       mode: 'mcp_host',
-      scenario:
-        "Find sessions related to 'peer-mcp-fixture' across configured servers, then identify which ones were updated in the last 10 hours. Report their ids.",
+      scenario: `Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is ${now}. Use each result's time.updated value to identify which sessions were updated in the last 10 hours. Report their ids. Do not call servers_list, sessions_list, session_get, or session_status.`,
       mcpHostConfig: hostConfig,
       canonicalAnswer: `Both fixture sessions match 'peer-mcp-fixture'. They were created at the start of this run, so both were updated in the last 10 hours: ${alpha} on alpha and ${beta} on beta.`,
       expect: {
