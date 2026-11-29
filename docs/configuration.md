@@ -11,6 +11,7 @@ If the file does not exist, the bridge starts with no servers and logs a warning
 | Field          | Required | Description                                                                                           |
 | -------------- | -------- | ----------------------------------------------------------------------------------------------------- |
 | `id`           | yes      | Stable server identifier used by tools.                                                               |
+| `description`  | no       | What the server is best used for. Agents use it to choose a server.                                   |
 | `url`          | yes      | Base URL of the OpenCode server.                                                                      |
 | `password_env` | no       | Environment variable holding the Basic auth password.                                                 |
 | `token_env`    | no       | Environment variable holding the Bearer token.                                                        |
@@ -23,12 +24,14 @@ Example:
 ```yaml
 servers:
   - id: local
+    description: General coding and repository work
     url: http://127.0.0.1:49374
     auth: none
     timeout_ms: 10000
     allowlist:
       - '*'
   - id: remote_1
+    description: Data analysis, reporting, and dashboards
     url: http://127.0.0.2:49374
     token_env: OPENCODE_REMOTE_TOKEN
     auth: bearer

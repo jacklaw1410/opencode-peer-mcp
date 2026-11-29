@@ -54,6 +54,7 @@ export function toResolvedServer(server: ServerConfig): ResolvedServer {
   if (auth.auth === 'basic') {
     return {
       id: server.id,
+      description: server.description,
       url: server.url,
       auth: 'basic',
       username: auth.username ?? OPENCODE_USERNAME,
@@ -65,6 +66,7 @@ export function toResolvedServer(server: ServerConfig): ResolvedServer {
   if (auth.auth === 'bearer') {
     return {
       id: server.id,
+      description: server.description,
       url: server.url,
       auth: 'bearer',
       token: auth.token!,
@@ -74,6 +76,7 @@ export function toResolvedServer(server: ServerConfig): ResolvedServer {
   }
   return {
     id: server.id,
+    description: server.description,
     url: server.url,
     auth: 'none',
     timeoutMs,

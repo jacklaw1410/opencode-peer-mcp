@@ -32,6 +32,15 @@ export interface PeerServiceOptions {
   logger?: Logger;
 }
 
+export interface ServerSummary {
+  id: string;
+  description?: string;
+  url: string;
+  auth: ResolvedServer['auth'];
+  timeoutMs: number;
+  allowlist: string[];
+}
+
 export interface SessionListOptions {
   limit?: number;
   directory?: string;
@@ -73,32 +82,20 @@ export class PeerService {
     this.logger = options.logger ?? new Logger();
   }
 
-  listServers(): Array<{
-    id: string;
-    url: string;
-    auth: ResolvedServer['auth'];
-    timeoutMs: number;
-    allowlist: string[];
-  }> {
-    return this.options.servers.map((server) => ({
-      id: server.id,
-      url: server.url,
-      auth: server.auth,
-      timeoutMs: server.timeoutMs,
-      allowlist: server.allowlist,
-    }));
+  listServers(): ServerSummary[] {
+    return this.options.servers.map((server) => this.serverSummary(server));
   }
 
-  getServer(id: string): {
-    id: string;
-    url: string;
-    auth: ResolvedServer['auth'];
-    timeoutMs: number;
-    allowlist: string[];
-  } {
-    const server = this.resolveServer(id);
+  getServer(id: string): ServerSummary {
+    return this.serverSummary(this.resolveServer(id));
+  }
+
+  private serverSummary(server: ResolvedServer): ServerSummary {
     return {
       id: server.id,
+      ...(server.description === undefined
+        ? {}
+        : { description: server.description }),
       url: server.url,
       auth: server.auth,
       timeoutMs: server.timeoutMs,

@@ -5,6 +5,7 @@ import type { ResolvedServer } from '../src/types.js';
 const servers: ResolvedServer[] = [
   {
     id: 'local',
+    description: 'Local test server',
     url: 'http://example.test/',
     auth: 'none',
     timeoutMs: 1000,
@@ -20,12 +21,26 @@ describe('PeerService', () => {
       expect(service.listServers()).toEqual([
         {
           id: 'local',
+          description: 'Local test server',
           url: 'http://example.test/',
           auth: 'none',
           timeoutMs: 1000,
           allowlist: ['session-1'],
         },
       ]);
+    });
+
+    it('returns one server with its description', () => {
+      const http = { request: mock() };
+      const service = new PeerService({ servers, http: http as never });
+      expect(service.getServer('local')).toEqual({
+        id: 'local',
+        description: 'Local test server',
+        url: 'http://example.test/',
+        auth: 'none',
+        timeoutMs: 1000,
+        allowlist: ['session-1'],
+      });
     });
   });
 

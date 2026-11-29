@@ -6,6 +6,7 @@ import type { ResolvedServer, ServerConfig } from './types.js';
 
 const ServerSchema = z.object({
   id: z.string().min(1),
+  description: z.string().min(1).optional(),
   url: z.string().url(),
   password_env: z.string().min(1).optional(),
   token_env: z.string().min(1).optional(),

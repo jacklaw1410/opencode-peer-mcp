@@ -21,7 +21,7 @@ This project is an external bridge between an MCP client and one or more OpenCod
 
 ## Server model
 
-Servers are declared only in config. `servers_list` lists configured servers; there is no network discovery or health probing. Each server has a stable `id`, a base `url`, an auth mode, a timeout, and an allowlist.
+Servers are declared only in config. `servers_list` lists configured servers; there is no network discovery or health probing. Each server has a stable `id`, an optional `description` of its intended use, a base `url`, an auth mode, a timeout, and an allowlist.
 
 ## Session identity
 
