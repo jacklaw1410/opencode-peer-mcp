@@ -80,6 +80,9 @@ function judge(rubric: 'correctness' | 'completeness') {
     provider: judgeProvider,
     model: judgeModel,
     apiKeyEnvVar: judgeApiKeyEnvVar,
+    // Reasoning judges can spend the default 1000-token budget before writing
+    // JSON. Give them room so a long reasoning trace does not truncate the verdict.
+    maxTokens: 8192,
   };
 }
 
@@ -90,7 +93,9 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
   // Write cases run against a dedicated server/session so read cases never
   // observe the state they mutate.
   const writeServer = 'write';
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const recencyCutoffMs = nowMs - 10 * 60 * 60 * 1000;
   const workDir = `${EVAL_LAYOUT.root}/work`;
 
   const standalone: EvalCase[] = [
@@ -395,7 +400,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       id: 'search_recent_sessions',
       description: 'Search and filter sessions by topic and recency.',
       mode: 'mcp_host',
-      scenario: `Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is ${now}. Use each result's time.updated value to identify which sessions were updated in the last 10 hours. Report their ids. Do not call servers_list, sessions_list, session_get, or session_status.`,
+      scenario: `Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is ${now}, so a session was updated in the last 10 hours when its time.updated is at least ${recencyCutoffMs}. Report the ids that qualify. Do not call servers_list, sessions_list, session_get, or session_status.`,
       mcpHostConfig: hostConfig,
       canonicalAnswer: `Both fixture sessions match 'peer-mcp-fixture'. They were created at the start of this run, so both were updated in the last 10 hours: ${alpha} on alpha and ${beta} on beta.`,
       expect: {
