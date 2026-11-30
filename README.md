@@ -13,8 +13,7 @@
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
   <a href="./docs/tools.md">Tools</a> ·
-  <a href="./docs/configuration.md">Configuration</a> ·
-  <a href="./docs/architecture.md">Architecture</a>
+  <a href="./docs/configuration.md">Configuration</a>
 </p>
 
 ## Why this exists
