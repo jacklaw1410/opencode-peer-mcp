@@ -39,7 +39,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@ai-sdk/anthropic": "^3.0.46",
+    "@ai-sdk/anthropic": "^4.0.0",
     "@ai-sdk/deepseek": "^2.0.0",
     "@ai-sdk/google": "^3.0.0",
     "@ai-sdk/openai": "^3.0.31",
