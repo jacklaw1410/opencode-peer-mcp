@@ -29,7 +29,9 @@
     "start": "node dist/index.js",
     "test:integration": "bun run build && bun test --path-ignore-patterns \"\" --preload ./tests/integration/preload.ts tests/integration",
     "evals": "bun run build && playwright test --config tests/evals/playwright.config.ts",
-    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "release": "release-it",
+    "release:dry": "release-it --dry-run"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -43,13 +45,12 @@
     "@ai-sdk/openai": "^3.0.31",
     "@gleanwork/mcp-server-tester": "^1.1.1",
     "@playwright/test": "^1.65.1",
-    "@semantic-release/changelog": "^7.0.0",
-    "@semantic-release/git": "^11.0.1",
+    "@release-it/conventional-changelog": "^12.0.2",
     "@types/bun": "^1.4.5",
     "@types/node": "^22.10.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "ai": "^6.0.0",
     "openai": "^7.62.0",
-    "semantic-release": "^26.0.1"
+    "release-it": "^21.1.3"
   }
 }

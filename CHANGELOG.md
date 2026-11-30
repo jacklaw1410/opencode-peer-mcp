@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
+This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - YAML server configuration with environment-referenced secrets, Basic/Bearer/none auth, per-server timeouts, and write allowlists.
 - Append-only JSON audit log for write attempts, including denials.
 - Reference documentation for architecture, configuration, tools, testing, deployment, evals, release, versioning, and troubleshooting.
-- Push-to-main release workflow with semantic-release, npm trusted publishing, and generated release notes.
+- Tag-triggered release workflow with `release-it`, npm trusted publishing, and generated release notes.
 
 ### Changed
 

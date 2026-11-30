@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { PeerService } from './service.js';
 
+const { version } = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+) as { version: string };
+
 export function createMcpServer(service: PeerService): McpServer {
-  const server = new McpServer({ name: 'opencode-peer-mcp', version: '0.1.0' });
+  const server = new McpServer({ name: 'opencode-peer-mcp', version });
 
   server.tool(
     'servers_list',
