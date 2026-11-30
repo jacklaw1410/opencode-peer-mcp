@@ -12,7 +12,7 @@ Evals are scenario-based model evaluations. They are different from unit and int
 ## Process
 
 1. Playwright global setup starts two fixture OpenCode servers on ports `49431` and `49432`, plus a fixture model server on `49433`.
-2. If the host provider is `openai` and `OPENAI_BASE_URL` is not set, a local Go proxy routes inference through `OPENCODE_GO_API_KEY`. Otherwise no model proxy is started. The proxy opens a fresh `x-opencode-session` for each new conversation, so each trial and judge call starts with empty Go conversation state. Tool steps within one trial share that session. Proxy logs record the session id for each exchange.
+2. If the host provider is `openai` and `OPENAI_BASE_URL` is not set, a local Go proxy routes inference through `OPENCODE_GO_API_KEY`. Otherwise no model proxy is started. The proxy uses an optional `x-opencode-session` request header: if present, that value becomes the OpenCode session; if absent, the proxy creates a fresh OpenCode session for the request. Proxy logs record the session id for each exchange.
 3. Each eval case sends a natural-language scenario to the host model via the MCP server tester.
 4. A judge scores correctness and/or completeness against a 0.7 threshold.
 5. Results are written under `.mcp-test-results/`; candidates under `.mcp-test-results/candidate/`; baselines under `.mcp-test-results/baseline/`.

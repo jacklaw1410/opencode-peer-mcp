@@ -244,10 +244,11 @@ describe('startGoProxy translation', () => {
 });
 
 describe('startGoProxy sessions', () => {
-  it('rotates the Go session for each new case and keeps tool turns together', async () => {
+  async function recorder() {
     const sessions: string[] = [];
     const upstream = createServer((req, res) => {
-      req.resume();
+      let raw = '';
+      req.on('data', (chunk) => (raw += chunk));
       req.on('end', () => {
         sessions.push(String(req.headers['x-opencode-session']));
         res.writeHead(200, { 'content-type': 'application/json' });
@@ -255,7 +256,7 @@ describe('startGoProxy sessions', () => {
       });
     });
     await new Promise<void>((resolve) =>
-      upstream.listen(0, '127.0.0.1', () => resolve()),
+      upstream.listen(0, '127.0.0.1', resolve),
     );
     const port = (upstream.address() as { port: number }).port;
     const proxy = await startGoProxy({
@@ -263,120 +264,137 @@ describe('startGoProxy sessions', () => {
       clientToken: 'TOKEN',
       upstream: `http://127.0.0.1:${port}/v1`,
     });
+    return {
+      sessions,
+      proxy,
+      close: async () => {
+        await proxy.close();
+        upstream.close();
+      },
+    };
+  }
+
+  function post(
+    proxy: Awaited<ReturnType<typeof startGoProxy>>,
+    path: string,
+    body: JsonObject,
+    session?: string,
+  ) {
+    return fetch(`${proxy.baseUrl}${path}`, {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer TOKEN',
+        'content-type': 'application/json',
+        ...(session ? { 'x-opencode-session': session } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it('creates a fresh OpenCode session when no id is supplied', async () => {
+    const { sessions, proxy, close } = await recorder();
     try {
-      const post = (body: JsonObject) =>
-        fetch(`${proxy.baseUrl}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            authorization: 'Bearer TOKEN',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify(body),
-        });
-      // Case 1 first step, case 1 tool turn, judge, then case 2.
-      await post({
-        model: 'm',
-        messages: [{ role: 'user', content: 'case 1' }],
-      });
-      await post({
-        model: 'm',
-        messages: [
-          { role: 'user', content: 'case 1' },
-          { role: 'assistant', content: 'call' },
-          { role: 'tool', content: 'result' },
-        ],
-      });
-      await post({
-        model: 'm',
-        messages: [
-          { role: 'system', content: 'judge' },
-          { role: 'user', content: 'grade case 1' },
-        ],
-      });
-      await post({
-        model: 'm',
-        messages: [{ role: 'user', content: 'case 2' }],
-      });
+      expect(
+        (
+          await post(proxy, '/chat/completions', {
+            model: 'm',
+            messages: [{ role: 'user', content: 'case one' }],
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await post(proxy, '/chat/completions', {
+            model: 'm',
+            messages: [{ role: 'user', content: 'case two' }],
+          })
+        ).status,
+      ).toBe(200);
+      expect(sessions).toHaveLength(2);
       expect(sessions[0]).toMatch(/^ses_/);
-      expect(sessions[1]).toBe(sessions[0]);
-      expect(sessions[2]).not.toBe(sessions[0]);
-      expect(sessions[3]).not.toBe(sessions[2]);
+      expect(sessions[1]).toMatch(/^ses_/);
+      expect(sessions[1]).not.toBe(sessions[0]);
     } finally {
-      await proxy.close();
-      upstream.close();
+      await close();
     }
   });
 
-  it('keeps one Responses conversation together and rotates for the judge', async () => {
-    const sessions: string[] = [];
-    const seenBodies: JsonObject[] = [];
-    const upstream = createServer((req, res) => {
-      let raw = '';
-      req.on('data', (chunk) => (raw += chunk));
-      req.on('end', () => {
-        sessions.push(String(req.headers['x-opencode-session']));
-        seenBodies.push(JSON.parse(raw) as JsonObject);
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify(chatReply({ content: 'first answer' })));
-      });
-    });
-    await new Promise<void>((resolve) =>
-      upstream.listen(0, '127.0.0.1', () => resolve()),
-    );
-    const port = (upstream.address() as { port: number }).port;
-    const proxy = await startGoProxy({
-      apiKey: 'GO-KEY',
-      clientToken: 'TOKEN',
-      upstream: `http://127.0.0.1:${port}/v1`,
-    });
+  it('uses an explicit OpenCode session and scopes item references to it', async () => {
+    const { sessions, proxy, close } = await recorder();
     try {
-      const post = (path: string, body: JsonObject) =>
-        fetch(`${proxy.baseUrl}${path}`, {
-          method: 'POST',
-          headers: {
-            authorization: 'Bearer TOKEN',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify(body),
-        });
-      const first = await post('/responses', { model: 'm', input: 'case 1' });
+      const first = await post(
+        proxy,
+        '/responses',
+        { model: 'm', input: 'case one' },
+        'ses_case_one',
+      );
       const firstBody = (await first.json()) as JsonObject;
       const itemId = String((firstBody.output as JsonObject[])[0]?.id);
-      const second = await post('/responses', {
-        model: 'm',
-        input: [
-          { type: 'message', role: 'user', content: 'go on' },
-          { type: 'item_reference', id: itemId },
-        ],
-      });
-      expect(second.status).toBe(200);
-      expect((seenBodies[1]?.messages as JsonObject[])[1]?.role).toBe(
-        'assistant',
-      );
-      await post('/chat/completions', {
-        model: 'm',
-        messages: [
-          { role: 'system', content: 'judge' },
-          { role: 'user', content: 'grade case 1' },
-        ],
-      });
-      // A stale reference still belongs to case 1, never to the judge session.
-      const stale = await post('/responses', {
-        model: 'm',
-        input: [{ type: 'item_reference', id: itemId }],
-      });
-      expect(stale.status).toBe(200);
-      expect(sessions[0]).toBe(sessions[1]);
-      expect(sessions[2]).not.toBe(sessions[0]);
-      expect(sessions[3]).toBe(sessions[0]);
-      expect(sessions[3]).not.toBe(sessions[2]);
+      expect(
+        (
+          await post(
+            proxy,
+            '/responses',
+            {
+              model: 'm',
+              input: [
+                { type: 'message', role: 'user', content: 'go on' },
+                { type: 'item_reference', id: itemId },
+              ],
+            },
+            'ses_case_one',
+          )
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await post(
+            proxy,
+            '/responses',
+            {
+              model: 'm',
+              input: [{ type: 'item_reference', id: itemId }],
+            },
+            'ses_case_two',
+          )
+        ).status,
+      ).toBe(400);
+      expect(sessions).toEqual(['ses_case_one', 'ses_case_one']);
     } finally {
-      await proxy.close();
-      upstream.close();
+      await close();
     }
   });
 
-  it('keeps concurrent Responses conversations on separate sessions', async () => {
+  it('translates Responses continuations without an explicit session', async () => {
+    const { sessions, proxy, close } = await recorder();
+    try {
+      const first = await post(proxy, '/responses', {
+        model: 'm',
+        input: 'case one',
+      });
+      const firstBody = (await first.json()) as JsonObject;
+      const itemId = String((firstBody.output as JsonObject[])[0]?.id);
+      expect(
+        (
+          await post(proxy, '/responses', {
+            model: 'm',
+            input: [
+              { type: 'message', role: 'user', content: 'go on' },
+              { type: 'item_reference', id: itemId },
+            ],
+          })
+        ).status,
+      ).toBe(200);
+      expect(sessions).toHaveLength(2);
+      expect(sessions[1]).not.toBe(sessions[0]);
+    } finally {
+      await close();
+    }
+  });
+
+  it('logs the OpenCode session for each request', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'go-proxy-log-'));
+    const logFile = join(dir, 'proxy.log');
     const sessions: string[] = [];
     const upstream = createServer((req, res) => {
       req.resume();
@@ -384,81 +402,6 @@ describe('startGoProxy sessions', () => {
         sessions.push(String(req.headers['x-opencode-session']));
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(chatReply({ content: 'ok' })));
-      });
-    });
-    await new Promise<void>((resolve) =>
-      upstream.listen(0, '127.0.0.1', () => resolve()),
-    );
-    const port = (upstream.address() as { port: number }).port;
-    const proxy = await startGoProxy({
-      apiKey: 'GO-KEY',
-      clientToken: 'TOKEN',
-      upstream: `http://127.0.0.1:${port}/v1`,
-    });
-    try {
-      const post = (body: JsonObject) =>
-        fetch(`${proxy.baseUrl}/responses`, {
-          method: 'POST',
-          headers: {
-            authorization: 'Bearer TOKEN',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify(body),
-        });
-      const firstA = await post({ model: 'm', input: 'case a' });
-      const bodyA = (await firstA.json()) as JsonObject;
-      const itemA = String((bodyA.output as JsonObject[])[0]?.id);
-      const firstB = await post({ model: 'm', input: 'case b' });
-      const bodyB = (await firstB.json()) as JsonObject;
-      const itemB = String((bodyB.output as JsonObject[])[0]?.id);
-
-      await post({
-        model: 'm',
-        input: [
-          { type: 'message', role: 'user', content: 'case a again' },
-          { type: 'item_reference', id: itemA },
-        ],
-      });
-      await post({
-        model: 'm',
-        input: [
-          { type: 'message', role: 'user', content: 'case b again' },
-          { type: 'item_reference', id: itemB },
-        ],
-      });
-      expect(sessions[0]).not.toBe(sessions[1]);
-      expect(sessions[2]).toBe(sessions[0]);
-      expect(sessions[3]).toBe(sessions[1]);
-    } finally {
-      await proxy.close();
-      upstream.close();
-    }
-  });
-
-  it('logs each exchange under the session that carried it', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'go-proxy-log-'));
-    const logFile = join(dir, 'proxy.log');
-    const upstreamSessions = new Map<string, string>();
-    let releaseFirst: () => void = () => undefined;
-    const firstStarted = new Promise<void>((resolve) => {
-      releaseFirst = resolve;
-    });
-    const upstream = createServer((req, res) => {
-      let raw = '';
-      req.on('data', (chunk) => (raw += chunk));
-      req.on('end', () => {
-        const key = raw.includes('case a') ? 'a' : 'b';
-        upstreamSessions.set(key, String(req.headers['x-opencode-session']));
-        const reply = () => {
-          res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify(chatReply({ content: 'ok' })));
-        };
-        if (key === 'a') {
-          releaseFirst();
-          setTimeout(reply, 50);
-        } else {
-          reply();
-        }
       });
     });
     await new Promise<void>((resolve) =>
@@ -472,34 +415,22 @@ describe('startGoProxy sessions', () => {
       logFile,
     });
     try {
-      const post = (input: string) =>
-        fetch(`${proxy.baseUrl}/responses`, {
-          method: 'POST',
-          headers: {
-            authorization: 'Bearer TOKEN',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({ model: 'm', input }),
-        });
-      const first = post('case a');
-      await firstStarted;
-      const second = post('case b');
-      expect((await first).status).toBe(200);
-      expect((await second).status).toBe(200);
-
-      const lines = readFileSync(logFile, 'utf8')
-        .trim()
-        .split('\n')
-        .map((line) => JSON.parse(line) as JsonObject);
-      const logged = new Map(
-        lines.map((line) => [
-          String(line.request).includes('case a') ? 'a' : 'b',
-          String(line.session),
-        ]),
-      );
-      expect(logged.get('a')).toBe(upstreamSessions.get('a'));
-      expect(logged.get('b')).toBe(upstreamSessions.get('b'));
-      expect(logged.get('a')).not.toBe(logged.get('b'));
+      expect(
+        (
+          await post(
+            proxy,
+            '/chat/completions',
+            {
+              model: 'm',
+              messages: [{ role: 'user', content: 'case one' }],
+            },
+            'ses_logged',
+          )
+        ).status,
+      ).toBe(200);
+      expect(sessions).toEqual(['ses_logged']);
+      const [line] = readFileSync(logFile, 'utf8').trim().split('\n');
+      expect(JSON.parse(line).session).toBe('ses_logged');
     } finally {
       await proxy.close();
       upstream.close();

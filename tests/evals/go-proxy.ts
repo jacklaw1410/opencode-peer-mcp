@@ -69,77 +69,6 @@ const DROP_RESPONSE_HEADERS = new Set([
   'content-encoding',
 ]);
 
-function isObject(value: unknown): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-// Each eval trial and each judge call opens a fresh conversation. The AI SDK
-// replays earlier turns as assistant/tool messages (chat) or item_reference
-// entries (responses), so those requests continue the current Go session.
-export function opensNewConversation(
-  path: string,
-  body: Uint8Array | undefined,
-): boolean {
-  if (!body) return false;
-  let payload: unknown;
-  try {
-    payload = JSON.parse(Buffer.from(body).toString('utf8'));
-  } catch {
-    return false;
-  }
-  if (!isObject(payload)) return false;
-
-  if (path === '/v1/chat/completions') {
-    const messages = Array.isArray(payload.messages) ? payload.messages : [];
-    return !messages.some(
-      (message) =>
-        isObject(message) &&
-        (message.role === 'assistant' || message.role === 'tool'),
-    );
-  }
-  if (path === '/v1/responses') {
-    const input = Array.isArray(payload.input)
-      ? payload.input
-      : typeof payload.input === 'string'
-        ? [payload.input]
-        : [];
-    return !input.some(
-      (item) =>
-        isObject(item) &&
-        (item.type === 'item_reference' ||
-          item.type === 'function_call' ||
-          item.type === 'reasoning' ||
-          item.role === 'assistant'),
-    );
-  }
-  return false;
-}
-
-// Responses continuations refer to prior output items. Each session owns its
-// own item store so concurrent conversations cannot resolve each other's ids.
-function itemReferenceIds(
-  path: string,
-  body: Uint8Array | undefined,
-): string[] {
-  if (path !== '/v1/responses' || !body) return [];
-  try {
-    const payload: unknown = JSON.parse(Buffer.from(body).toString('utf8'));
-    if (!isObject(payload) || !Array.isArray(payload.input)) return [];
-    return payload.input.flatMap((item) =>
-      isObject(item) && item.type === 'item_reference' ? [String(item.id)] : [],
-    );
-  } catch {
-    return [];
-  }
-}
-
-function sameBody(
-  a: Uint8Array | undefined,
-  b: Uint8Array | undefined,
-): boolean {
-  return a !== undefined && b !== undefined && Buffer.from(a).equals(b);
-}
-
 function copyHeaders(source: IncomingHttpHeaders, drop: Set<string>): Headers {
   const headers = new Headers();
   for (const [name, value] of Object.entries(source)) {
@@ -213,11 +142,9 @@ function logExchange(
   appendFileSync(file, `${JSON.stringify(line)}\n`);
 }
 
-interface SessionState {
+interface RequestSession {
   id: string;
   items: ItemStore;
-  completed: boolean;
-  pendingBody?: Uint8Array;
 }
 
 export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
@@ -225,48 +152,25 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
   const upstreamTimeoutMs =
     options.upstreamTimeoutMs ?? DEFAULT_UPSTREAM_TIMEOUT_MS;
   const expectedAuth = `Bearer ${options.clientToken}`;
-  const sessions = new Map<string, SessionState>();
-  let lastSession: SessionState | undefined;
+  const anonymousItems: ItemStore = new Map();
+  const sessionItems = new Map<string, ItemStore>();
 
-  function newSession(body?: Uint8Array): SessionState {
-    const session: SessionState = {
-      id: `ses_${randomUUID()}`,
-      items: new Map(),
-      completed: false,
-      pendingBody: body,
-    };
-    sessions.set(session.id, session);
-    lastSession = session;
-    return session;
-  }
-
-  // A continuation belongs to the session that owns its referenced items.
-  // A fresh conversation starts a new session unless it is a retry of the
-  // previous unfinished request, which must keep the same Go session.
-  function sessionForRequest(
-    path: string,
-    body: Uint8Array | undefined,
-  ): SessionState {
-    const refs = itemReferenceIds(path, body);
-    if (refs.length > 0) {
-      for (const session of sessions.values()) {
-        if (refs.every((id) => session.items.has(id))) {
-          lastSession = session;
-          return session;
-        }
-      }
+  // An explicit x-opencode-session selects the OpenCode session. Without one,
+  // every request gets a fresh OpenCode session. Responses item references are
+  // translation state, not evidence that two requests share a session.
+  function requestSession(req: IncomingMessage): RequestSession {
+    const raw = req.headers['x-opencode-session'];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    const requested = typeof value === 'string' ? value.trim() : '';
+    if (!requested) {
+      return { id: `ses_${randomUUID()}`, items: anonymousItems };
     }
-    if (!opensNewConversation(path, body) && lastSession) {
-      return lastSession;
+    let items = sessionItems.get(requested);
+    if (!items) {
+      items = new Map();
+      sessionItems.set(requested, items);
     }
-    if (
-      lastSession &&
-      !lastSession.completed &&
-      sameBody(lastSession.pendingBody, body)
-    ) {
-      return lastSession;
-    }
-    return newSession(body);
+    return { id: requested, items };
   }
 
   async function forward(req: IncomingMessage, res: ServerResponse) {
@@ -316,7 +220,7 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
       }
     }
 
-    const session = sessionForRequest(url.pathname, body);
+    const session = requestSession(req);
     headers.set('x-opencode-session', session.id);
 
     const translate = url.pathname === '/v1/responses';
@@ -357,7 +261,6 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
       );
       const payload = Buffer.from(await upstreamRes.arrayBuffer());
       stopTimer();
-      if (upstreamRes.ok) session.completed = true;
       logExchange(options.logFile, {
         path: url.pathname,
         status: upstreamRes.status,
