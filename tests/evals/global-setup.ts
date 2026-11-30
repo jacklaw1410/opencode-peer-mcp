@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { startFixtures, stopFixtures } from '../integration/fixtures.js';
-import { startGoProxy, type GoProxy } from './go-proxy.js';
+import { startOpenCodeProxy, type OpenCodeProxy } from './opencode-proxy.js';
 import { EVAL_LAYOUT } from './layout.js';
 
 // Playwright runs the returned function as global teardown.
@@ -16,11 +16,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   }
 
   await startFixtures(EVAL_LAYOUT);
-  let proxy: GoProxy | undefined;
+  let proxy: OpenCodeProxy | undefined;
   try {
     if (routeToGo && apiKey) {
       const clientToken = randomBytes(24).toString('hex');
-      proxy = await startGoProxy({
+      proxy = await startOpenCodeProxy({
         apiKey,
         clientToken,
         logFile: process.env.MCP_EVAL_PROXY_LOG,

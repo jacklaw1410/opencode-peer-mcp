@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startGoProxy } from './evals/go-proxy.js';
+import { startOpenCodeProxy } from './evals/opencode-proxy.js';
 import {
   chatToResponses,
   responsesToChat,
@@ -197,7 +197,7 @@ describe('chatToResponses', () => {
   });
 });
 
-describe('startGoProxy translation', () => {
+describe('startOpenCodeProxy translation', () => {
   it('sends /v1/responses upstream as chat and returns a Responses body', async () => {
     const seen: { path?: string; body?: JsonObject; auth?: string } = {};
     const upstream = createServer((req, res) => {
@@ -215,7 +215,7 @@ describe('startGoProxy translation', () => {
       upstream.listen(0, '127.0.0.1', () => resolve()),
     );
     const port = (upstream.address() as { port: number }).port;
-    const proxy = await startGoProxy({
+    const proxy = await startOpenCodeProxy({
       apiKey: 'GO-KEY',
       clientToken: 'TOKEN',
       upstream: `http://127.0.0.1:${port}/v1`,
@@ -243,7 +243,7 @@ describe('startGoProxy translation', () => {
   });
 });
 
-describe('startGoProxy sessions', () => {
+describe('startOpenCodeProxy sessions', () => {
   async function recorder() {
     const sessions: string[] = [];
     const upstream = createServer((req, res) => {
@@ -259,7 +259,7 @@ describe('startGoProxy sessions', () => {
       upstream.listen(0, '127.0.0.1', resolve),
     );
     const port = (upstream.address() as { port: number }).port;
-    const proxy = await startGoProxy({
+    const proxy = await startOpenCodeProxy({
       apiKey: 'GO-KEY',
       clientToken: 'TOKEN',
       upstream: `http://127.0.0.1:${port}/v1`,
@@ -275,7 +275,7 @@ describe('startGoProxy sessions', () => {
   }
 
   function post(
-    proxy: Awaited<ReturnType<typeof startGoProxy>>,
+    proxy: Awaited<ReturnType<typeof startOpenCodeProxy>>,
     path: string,
     body: JsonObject,
     session?: string,
@@ -393,7 +393,7 @@ describe('startGoProxy sessions', () => {
   });
 
   it('logs the OpenCode session for each request', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'go-proxy-log-'));
+    const dir = mkdtempSync(join(tmpdir(), 'opencode-proxy-log-'));
     const logFile = join(dir, 'proxy.log');
     const sessions: string[] = [];
     const upstream = createServer((req, res) => {
@@ -408,7 +408,7 @@ describe('startGoProxy sessions', () => {
       upstream.listen(0, '127.0.0.1', () => resolve()),
     );
     const port = (upstream.address() as { port: number }).port;
-    const proxy = await startGoProxy({
+    const proxy = await startOpenCodeProxy({
       apiKey: 'GO-KEY',
       clientToken: 'TOKEN',
       upstream: `http://127.0.0.1:${port}/v1`,

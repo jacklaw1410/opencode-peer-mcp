@@ -4,7 +4,7 @@ import type {} from '../mcp-fixture-types.js';
 import { EVAL_LAYOUT } from './layout.js';
 
 // MST merges process.env into the stdio child, so an empty value overrides the
-// inherited Go key and the per-run proxy token. The MCP server needs neither.
+// inherited OpenCode Go key and the per-run proxy token. The MCP server needs neither.
 // Undefined would fail MST's config schema.
 const UNSET_GO_KEYS = {
   OPENCODE_GO_API_KEY: '',

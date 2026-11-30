@@ -14,18 +14,18 @@ import {
   type JsonObject,
 } from './responses-translate.js';
 
-export interface GoProxy {
+export interface OpenCodeProxy {
   baseUrl: string;
   close(): Promise<void>;
 }
 
-export interface GoProxyOptions {
+export interface OpenCodeProxyOptions {
   apiKey: string;
   clientToken: string;
   upstream?: string;
   upstreamTimeoutMs?: number;
   // When set, each upstream exchange is appended here as one JSON line.
-  // Request headers are not logged, so the Go key and proxy token stay out.
+  // Request headers are not logged, so the OpenCode Go key and proxy token stay out.
   logFile?: string;
 }
 
@@ -147,7 +147,9 @@ interface RequestSession {
   items: ItemStore;
 }
 
-export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
+export async function startOpenCodeProxy(
+  options: OpenCodeProxyOptions,
+): Promise<OpenCodeProxy> {
   const upstream = options.upstream ?? DEFAULT_UPSTREAM;
   const upstreamTimeoutMs =
     options.upstreamTimeoutMs ?? DEFAULT_UPSTREAM_TIMEOUT_MS;
