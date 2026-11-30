@@ -8,7 +8,7 @@ import { EVAL_LAYOUT } from './layout.js';
 import {
   DEFAULT_UPSTREAM_TIMEOUT_MS,
   MAX_UPSTREAM_ATTEMPTS,
-} from './go-proxy.js';
+} from './opencode-proxy.js';
 
 const DEFAULT_ITERATIONS = Number(process.env.MCP_EVAL_ITERATIONS ?? 10);
 // Assumed time for one model turn with tool calls. Unverified against a live run.

@@ -14,18 +14,18 @@ import {
   type JsonObject,
 } from './responses-translate.js';
 
-export interface GoProxy {
+export interface OpenCodeProxy {
   baseUrl: string;
   close(): Promise<void>;
 }
 
-export interface GoProxyOptions {
+export interface OpenCodeProxyOptions {
   apiKey: string;
   clientToken: string;
   upstream?: string;
   upstreamTimeoutMs?: number;
   // When set, each upstream exchange is appended here as one JSON line.
-  // Request headers are not logged, so the Go key and proxy token stay out.
+  // Request headers are not logged, so the OpenCode Go key and proxy token stay out.
   logFile?: string;
 }
 
@@ -123,6 +123,7 @@ function logExchange(
   entry: {
     path: string;
     status: number;
+    session: string;
     request?: Uint8Array;
     response: Uint8Array;
   },
@@ -132,6 +133,7 @@ function logExchange(
     time: new Date().toISOString(),
     path: entry.path,
     status: entry.status,
+    session: entry.session,
     request: entry.request
       ? Buffer.from(entry.request).toString('utf8').slice(0, 20000)
       : undefined,
@@ -140,13 +142,38 @@ function logExchange(
   appendFileSync(file, `${JSON.stringify(line)}\n`);
 }
 
-export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
+interface RequestSession {
+  id: string;
+  items: ItemStore;
+}
+
+export async function startOpenCodeProxy(
+  options: OpenCodeProxyOptions,
+): Promise<OpenCodeProxy> {
   const upstream = options.upstream ?? DEFAULT_UPSTREAM;
   const upstreamTimeoutMs =
     options.upstreamTimeoutMs ?? DEFAULT_UPSTREAM_TIMEOUT_MS;
-  const sessionId = `ses_${randomUUID()}`;
   const expectedAuth = `Bearer ${options.clientToken}`;
-  const items: ItemStore = new Map();
+  const anonymousItems: ItemStore = new Map();
+  const sessionItems = new Map<string, ItemStore>();
+
+  // An explicit x-opencode-session selects the OpenCode session. Without one,
+  // every request gets a fresh OpenCode session. Responses item references are
+  // translation state, not evidence that two requests share a session.
+  function requestSession(req: IncomingMessage): RequestSession {
+    const raw = req.headers['x-opencode-session'];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    const requested = typeof value === 'string' ? value.trim() : '';
+    if (!requested) {
+      return { id: `ses_${randomUUID()}`, items: anonymousItems };
+    }
+    let items = sessionItems.get(requested);
+    if (!items) {
+      items = new Map();
+      sessionItems.set(requested, items);
+    }
+    return { id: requested, items };
+  }
 
   async function forward(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -177,7 +204,6 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
     });
     const headers = copyHeaders(req.headers, DROP_REQUEST_HEADERS);
     headers.set('authorization', `Bearer ${options.apiKey}`);
-    headers.set('x-opencode-session', sessionId);
     headers.set('user-agent', USER_AGENT);
 
     const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
@@ -196,6 +222,9 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
       }
     }
 
+    const session = requestSession(req);
+    headers.set('x-opencode-session', session.id);
+
     const translate = url.pathname === '/v1/responses';
     let upstreamPath = url.pathname.slice('/v1'.length);
     let upstreamBody = body;
@@ -207,7 +236,7 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
       try {
         const chat = responsesToChat(
           JSON.parse(Buffer.from(body).toString('utf8')) as JsonObject,
-          items,
+          session.items,
         );
         upstreamPath = '/chat/completions';
         upstreamBody = new Uint8Array(Buffer.from(JSON.stringify(chat)));
@@ -237,6 +266,7 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
       logExchange(options.logFile, {
         path: url.pathname,
         status: upstreamRes.status,
+        session: session.id,
         request: body,
         response: payload,
       });
@@ -246,7 +276,7 @@ export async function startGoProxy(options: GoProxyOptions): Promise<GoProxy> {
               JSON.stringify(
                 chatToResponses(
                   JSON.parse(payload.toString('utf8')) as JsonObject,
-                  items,
+                  session.items,
                 ),
               ),
             )

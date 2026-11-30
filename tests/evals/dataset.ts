@@ -55,7 +55,7 @@ if (!judgeModel) {
   );
 }
 // The OpenAI judge always goes through OPENAI_BASE_URL, which global setup
-// points at the Go proxy. Its key must be OPENAI_API_KEY (the proxy token), so
+// points at the OpenCode proxy. Its key must be OPENAI_API_KEY (the proxy token), so
 // MCP_EVAL_JUDGE_API_KEY_ENV applies only to anthropic and google.
 const judgeApiKeyEnvVar =
   judgeProvider === 'openai'
