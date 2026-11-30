@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@ai-sdk/anthropic": "^3.0.46",
-    "@ai-sdk/deepseek": "^2.0.0",
+    "@ai-sdk/deepseek": "^3.0.0",
     "@ai-sdk/google": "^3.0.0",
     "@ai-sdk/openai": "^3.0.31",
     "@gleanwork/mcp-server-tester": "^1.1.1",
