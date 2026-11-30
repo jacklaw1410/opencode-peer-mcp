@@ -62,6 +62,9 @@ sessions_search  query="billing migration"
 
    Secrets are referenced by environment variable name, never stored in the file. `auth: none` is typical for a local OpenCode server.
 
+   > [!IMPORTANT]
+   > Keep OpenCode servers on a trusted private network. We highly recommend [Tailscale](https://tailscale.com/) or a similar private subnetting service for cross-machine access. Do not expose an OpenCode server directly to the public internet.
+
 3. Add the bridge to your MCP client. For OpenCode, edit `~/.config/opencode/opencode.json`:
 
    ```json
