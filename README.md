@@ -1,8 +1,7 @@
-<h1 align="center">opencode-peer-mcp</h1>
+<h1 align="center">OpenCode Peer MCP</h1>
 
 <p align="center">
-  <strong>Bridge OpenCode sessions across machines, so one agent can search, compare, and prompt remote work.</strong><br>
-  Read-only by default. Writes are gated, allowlisted, and audited.
+  <strong>Bridge OpenCode sessions across machines, so one agent can search, compare, and prompt remote work.</strong>
 </p>
 
 <p align="center">
@@ -20,9 +19,8 @@
 
 ## Why this exists
 
+- **Sessions are isolated.** OpenCode sessions cannot share context, even on the same machine.
 - **Work across machines.** Your laptop session can read, search, and compare sessions on a workstation without copying context by hand.
-- **Read first.** Read tools are always available. Write tools stay off until you set `OPENCODE_PEER_MCP_WRITE_ENABLED=true`.
-- **Auditable writes.** Every allowed and denied write is appended to `~/.opencode-peer-mcp/audit.log`.
 
 ## Demo
 
@@ -59,8 +57,8 @@ sessions_search  query="billing migration"
      - id: workstation
        description: Data analysis, reporting, and dashboards
        url: http://127.0.0.2:49374
-       auth: bearer
-       token_env: OPENCODE_WORKSTATION_TOKEN
+       auth: basic
+       password_env: OPENCODE_WORKSTATION_PASSWORD
    ```
 
    Secrets are referenced by environment variable name, never stored in the file. `auth: none` is typical for a local OpenCode server.
