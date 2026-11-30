@@ -28,6 +28,10 @@ The pre-commit hook runs `bun fmt --staged`, `bun lint --staged --fix`, and `bun
 - Include tests and update docs when behavior changes.
 - Ensure `bun run typecheck`, `bun run lint`, and `bun run test` pass.
 
+## Dependency updates
+
+Renovate keeps `package.json` and `bun.lock` current. The config lives in `renovate.json`. The hosted Renovate app opens update PRs against `main`, groups non-major updates, and tracks pending updates in a "Dependency Dashboard" issue. CI runs the usual checks on each PR, so merge only after they pass.
+
 ## Commit messages
 
 Use Conventional Commits (e.g. `feat:`, `fix:`, `docs:`, `test:`, `chore:`).

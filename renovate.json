@@ -1,4 +1,34 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"]
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    "group:allNonMajor"
+  ],
+  "labels": ["dependencies"],
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 5,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"]
+  },
+  "packageRules": [
+    {
+      "description": "Group GitHub Actions updates in one PR",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions",
+      "pinDigests": true
+    },
+    {
+      "description": "Group Bun runtime type updates",
+      "matchPackageNames": ["@types/bun"],
+      "groupName": "bun types"
+    },
+    {
+      "description": "Keep AI SDK packages in lockstep",
+      "matchPackageNames": ["/^@ai-sdk\\//", "ai", "openai"],
+      "groupName": "ai sdk"
+    }
+  ]
 }
