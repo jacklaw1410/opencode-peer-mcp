@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-11-30
 
 ### Added
 
@@ -19,4 +19,4 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 - Development toolchain moved to Bun built-ins.
 
-[Unreleased]: https://github.com/jacklaw1410/opencode-peer-mcp/compare/main...HEAD
+[0.1.0]: https://github.com/jacklaw1410/opencode-peer-mcp/releases/tag/v0.1.0
