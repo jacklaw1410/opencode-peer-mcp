@@ -7,7 +7,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'servers_list',
-    'List configured OpenCode servers.',
+    'List configured OpenCode servers. Each entry includes a description when configured, stating what that server is best used for.',
     {},
     { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     async () => {
@@ -17,7 +17,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'server_get',
-    'Get one configured OpenCode server.',
+    'Get one configured OpenCode server, including its description when configured.',
     {
       server: z
         .string()
@@ -36,7 +36,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'sessions_list',
-    'List sessions on a configured server.',
+    'List sessions on a configured server. Use this for a single server, including filtered listings; sessions_search is for searches across configured servers.',
     {
       server: z
         .string()
@@ -219,7 +219,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'sessions_search',
-    'Search sessions across configured servers. Returns matching sessions with their ids and titles; no follow-up calls needed. Omit the servers parameter to search all configured servers; do not call servers_list first.',
+    'Search sessions across configured servers. Returns matching sessions with their ids, titles, and time.updated; no follow-up calls are needed for topic or recency questions. Omit the servers parameter to search all configured servers; do not call servers_list first.',
     {
       servers: z
         .array(z.string().min(1))

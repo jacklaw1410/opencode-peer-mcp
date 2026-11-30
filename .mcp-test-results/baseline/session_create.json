@@ -1,0 +1,57 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_create",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Create a session where allowed.",
+        "scenario": "Create a new session on server 'write' in directory <fixture-root>/work with title 'eval-created-session'.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (1) is within expected range"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 1,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_create",
+            "arguments": {
+              "server": "write",
+              "directory": "<fixture-root>/work",
+              "title": "eval-created-session",
+              "allowed": true
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 1,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 1
+}

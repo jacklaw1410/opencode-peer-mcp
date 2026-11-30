@@ -2,6 +2,7 @@ export type AuthMode = 'basic' | 'bearer' | 'none';
 
 export interface ServerConfig {
   id: string;
+  description?: string;
   url: string;
   username?: string;
   password_env?: string;
@@ -14,6 +15,7 @@ export interface ServerConfig {
 export type ResolvedServer =
   | {
       id: string;
+      description?: string;
       url: string;
       auth: 'basic';
       username: string;
@@ -23,6 +25,7 @@ export type ResolvedServer =
     }
   | {
       id: string;
+      description?: string;
       url: string;
       auth: 'bearer';
       token: string;
@@ -31,6 +34,7 @@ export type ResolvedServer =
     }
   | {
       id: string;
+      description?: string;
       url: string;
       auth: 'none';
       timeoutMs: number;

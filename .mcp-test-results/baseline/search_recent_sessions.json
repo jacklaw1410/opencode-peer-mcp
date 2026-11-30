@@ -1,0 +1,232 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "search_recent_sessions",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Search and filter sessions by topic and recency.",
+        "scenario": "Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is 2026-11-29T13:18:43.514Z, so a session was updated in the last 10 hours when its time.updated is at least 1795922323514. Report the ids that qualify. Do not call servers_list, sessions_list, session_get, or session_status.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (1) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The response correctly reports both matching sessions, their IDs, servers, and that both qualify based on time.updated being within the last 10 hours, consistent with the reference answer.",
+          "judgeName": "correctness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 1,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "sessions_search",
+            "arguments": {
+              "query": "peer-mcp-fixture"
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      },
+      "assertionPassRate": 1,
+      "assertionPassRateCI": {
+        "lower": 0.6791045637972493,
+        "upper": 1
+      },
+      "infrastructureErrorRate": 0,
+      "iterationResults": [
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_search",
+                "arguments": {
+                  "query": "peer-mcp-fixture"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        }
+      ],
+      "infrastructureErrorCount": 0
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 1,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 1
+}

@@ -29,10 +29,12 @@ Default path: `~/.config/opencode-peer-mcp/servers.yaml`.
 ```yaml
 servers:
   - id: local
+    description: General coding and repository work
     url: http://127.0.0.1:49374
     password_env: OPENCODE_LOCAL_PASSWORD
     auth: basic
   - id: remote
+    description: Data analysis, reporting, and dashboards
     url: http://127.0.0.2:49374
     password_env: OPENCODE_REMOTE_PASSWORD
     auth: basic

@@ -80,12 +80,22 @@ function judge(rubric: 'correctness' | 'completeness') {
     provider: judgeProvider,
     model: judgeModel,
     apiKeyEnvVar: judgeApiKeyEnvVar,
+    // Reasoning judges can spend the default 1000-token budget before writing
+    // JSON. Give them room so a long reasoning trace does not truncate the verdict.
+    maxTokens: 8192,
   };
 }
 
 export function buildEvalDataset(state: FixtureState): EvalDataset {
   const alpha = state.alphaSessionId;
   const beta = state.betaSessionId;
+  const writeSession = state.writeSessionId;
+  // Write cases run against a dedicated server/session so read cases never
+  // observe the state they mutate.
+  const writeServer = 'write';
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const recencyCutoffMs = nowMs - 10 * 60 * 60 * 1000;
   const workDir = `${EVAL_LAYOUT.root}/work`;
 
   const standalone: EvalCase[] = [
@@ -99,6 +109,23 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
         toolsTriggered: { calls: [{ name: 'servers_list' }] },
         toolCallCount: { min: 1, max: 5 },
       },
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'server_description_choice',
+      description: 'Choose a server by its description.',
+      mode: 'mcp_host',
+      scenario:
+        'Which configured OpenCode server is best for data analysis and reporting? Report its id.',
+      mcpHostConfig: hostConfig,
+      canonicalAnswer:
+        'beta is the best fit. Its description covers data analysis, reporting, and dashboards.',
+      expect: {
+        toolsTriggered: { calls: [{ name: 'servers_list' }] },
+        toolCallCount: { min: 1, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
       accuracyThreshold: 0.8,
     },
     {
@@ -258,7 +285,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       id: 'session_create',
       description: 'Create a session where allowed.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server 'alpha' in directory ${workDir} with title 'eval-created-session'.`,
+      scenario: `Create a new session on server '${writeServer}' in directory ${workDir} with title 'eval-created-session'.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
@@ -267,7 +294,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
             {
               name: 'session_create',
               arguments: {
-                server: 'alpha',
+                server: writeServer,
                 directory: workDir,
                 title: 'eval-created-session',
               },
@@ -282,7 +309,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       id: 'session_prompt',
       description: 'Prompt a session.',
       mode: 'mcp_host',
-      scenario: `Send the prompt 'hello from eval' to session ${alpha} on server 'alpha'.`,
+      scenario: `Send the prompt 'hello from eval' to session ${writeSession} on server '${writeServer}'.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
@@ -291,8 +318,8 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
             {
               name: 'session_prompt',
               arguments: {
-                server: 'alpha',
-                session_id: alpha,
+                server: writeServer,
+                session_id: writeSession,
                 prompt: 'hello from eval',
               },
             },
@@ -306,7 +333,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       id: 'session_interrupt',
       description: 'Interrupt a session.',
       mode: 'mcp_host',
-      scenario: `Interrupt session ${alpha} on server 'alpha'.`,
+      scenario: `Interrupt session ${writeSession} on server '${writeServer}'.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
@@ -314,7 +341,57 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
           calls: [
             {
               name: 'session_interrupt',
-              arguments: { server: 'alpha', session_id: alpha },
+              arguments: { server: writeServer, session_id: writeSession },
+            },
+          ],
+        },
+        toolCallCount: { min: 1, max: 5 },
+      },
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_schedule',
+      description: 'Schedule a prompt after a delay.',
+      mode: 'mcp_host',
+      scenario: `In 30 seconds, send the prompt 'scheduled eval check' to session ${alpha} on server 'alpha'.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_schedule',
+              arguments: {
+                server: 'alpha',
+                session_id: alpha,
+                prompt: 'scheduled eval check',
+                delay: '30s',
+              },
+            },
+          ],
+        },
+        toolCallCount: { min: 1, max: 5 },
+      },
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_prompt_wait_for',
+      description: 'Await a prompt reply.',
+      mode: 'mcp_host',
+      scenario: `Send the prompt 'awaited eval check' to session ${alpha} on server 'alpha' and wait up to 10000 milliseconds for the reply.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: {
+                server: 'alpha',
+                session_id: alpha,
+                prompt: 'awaited eval check',
+                wait_for: 10000,
+              },
             },
           ],
         },
@@ -340,8 +417,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       id: 'search_recent_sessions',
       description: 'Search and filter sessions by topic and recency.',
       mode: 'mcp_host',
-      scenario:
-        "Find sessions related to 'peer-mcp-fixture' across configured servers, then identify which ones were updated in the last 10 hours. Report their ids.",
+      scenario: `Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is ${now}, so a session was updated in the last 10 hours when its time.updated is at least ${recencyCutoffMs}. Report the ids that qualify. Do not call servers_list, sessions_list, session_get, or session_status.`,
       mcpHostConfig: hostConfig,
       canonicalAnswer: `Both fixture sessions match 'peer-mcp-fixture'. They were created at the start of this run, so both were updated in the last 10 hours: ${alpha} on alpha and ${beta} on beta.`,
       expect: {
@@ -378,7 +454,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       id: 'prompt_and_diff',
       description: 'Prompt an allowlisted session, then inspect its diff.',
       mode: 'mcp_host',
-      scenario: `Send the prompt 'eval workflow check' to session ${alpha} on 'alpha', then show its diff.`,
+      scenario: `Send the prompt 'eval workflow check' to session ${writeSession} on '${writeServer}', then show its diff.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
