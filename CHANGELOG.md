@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - YAML server configuration with environment-referenced secrets, Basic/Bearer/none auth, per-server timeouts, and write allowlists.
 - Append-only JSON audit log for write attempts, including denials.
 - Reference documentation for architecture, configuration, tools, testing, deployment, evals, release, versioning, and troubleshooting.
-- Tag-driven release workflow with semantic-release, npm publishing, and generated release notes.
+- Push-to-main release workflow with semantic-release, npm trusted publishing, and generated release notes.
 
 ### Changed
 
