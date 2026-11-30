@@ -90,7 +90,18 @@ jobs:
             echo "No CHANGELOG entry for $VERSION" >&2
             exit 1
           fi
+      - name: Check whether npm version exists
+        id: npm-version
+        run: |
+          NAME="$(node -p "require('./package.json').name")"
+          VERSION="${GITHUB_REF_NAME#v}"
+          if npm view "${NAME}@${VERSION}" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish to npm
+        if: steps.npm-version.outputs.exists != 'true'
         run: npm publish --access public
       - name: Create GitHub release
         env:

@@ -38,7 +38,7 @@ Pushing a `v*` tag starts `.github/workflows/release.yml`:
 
 1. **Validate** the tag format, `package.json` version match, annotated tag, and that the tag commit is on `main`.
 2. **Verify** with Bun canary and OpenCode 2.4.2: install, typecheck, lint, format check, unit tests, build, and integration tests.
-3. **Publish** `dist/` to npm with trusted publishing.
+3. **Publish** `dist/` to npm with trusted publishing. If the exact version already exists on npm, the publish step is skipped.
 4. **Create** a GitHub Release using the matching `CHANGELOG.md` section and upload `dist/` assets.
 
 ## Configuration
@@ -69,3 +69,7 @@ npm requires npm CLI 11.5.1+ and Node 22.14.0+. The workflow uses Node 24 and `a
 - Do not hand-edit `CHANGELOG.md` version sections or `package.json` version; `bun run release` owns both.
 - Do not retag or modify a published version. Use a new version instead.
 - The tag must be annotated and point at a commit on `main`.
+
+## Bootstrap release
+
+If version `0.1.0` was published manually before trusted publishing was configured, the tag workflow is still safe: it detects the existing npm version and skips the publish step. The GitHub Release is still created.
