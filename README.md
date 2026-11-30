@@ -1,6 +1,123 @@
-# opencode-peer-mcp
+<h1 align="center">opencode-peer-mcp</h1>
 
-Bridge OpenCode sessions across configured servers.
+<p align="center">
+  <strong>Bridge OpenCode sessions across machines, so one agent can search, compare, and prompt remote work.</strong><br>
+  Read-only by default. Writes are gated, allowlisted, and audited.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/opencode-peer-mcp"><img alt="npm version" src="https://img.shields.io/npm/v/opencode-peer-mcp?style=flat-square&color=0550ae"></a>
+  <a href="https://github.com/jacklaw1410/opencode-peer-mcp/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/jacklaw1410/opencode-peer-mcp/ci.yml?branch=main&style=flat-square&color=1a7f37"></a>
+  <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/jacklaw1410/opencode-peer-mcp?style=flat-square&color=57606a"></a>
+</p>
+
+<p align="center">
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="./docs/tools.md">Tools</a> ·
+  <a href="./docs/configuration.md">Configuration</a> ·
+  <a href="./docs/architecture.md">Architecture</a>
+</p>
+
+## Why this exists
+
+- **Work across machines.** Your laptop session can read, search, and compare sessions on a workstation without copying context by hand.
+- **Read first.** Read tools are always available. Write tools stay off until you set `OPENCODE_PEER_MCP_WRITE_ENABLED=true`.
+- **Auditable writes.** Every allowed and denied write is appended to `~/.opencode-peer-mcp/audit.log`.
+
+## Demo
+
+Illustrative session with two configured servers:
+
+```text
+> List my servers, then find sessions about the billing migration.
+
+servers_list
+  laptop       General coding and repository work
+  workstation  Data analysis, reporting, and dashboards
+
+sessions_search  query="billing migration"
+  laptop/ses_4f2a       Refactor invoice retry logic
+  workstation/ses_9c1d  Billing migration rollout plan
+```
+
+## Quickstart
+
+1. Install the CLI:
+
+   ```bash
+   npm install -g opencode-peer-mcp
+   ```
+
+2. Create the config file at `~/.config/opencode-peer-mcp/servers.yaml`:
+
+   ```yaml
+   servers:
+     - id: laptop
+       description: General coding and repository work
+       url: http://127.0.0.1:49374
+       auth: none
+     - id: workstation
+       description: Data analysis, reporting, and dashboards
+       url: http://127.0.0.2:49374
+       auth: bearer
+       token_env: OPENCODE_WORKSTATION_TOKEN
+   ```
+
+   Secrets are referenced by environment variable name, never stored in the file. `auth: none` is typical for a local OpenCode server.
+
+3. Add the bridge to your MCP client. For OpenCode, edit `~/.config/opencode/opencode.json`:
+
+   ```json
+   {
+     "mcp": {
+       "opencode-peer": {
+         "type": "local",
+         "command": ["opencode-peer-mcp"],
+         "environment": {
+           "OPENCODE_PEER_MCP_CONFIG": "/home/you/.config/opencode-peer-mcp/servers.yaml"
+         }
+       }
+     }
+   }
+   ```
+
+4. Restart your client and ask:
+
+   > List my configured servers, then find sessions about the billing migration on both.
+
+## What you get
+
+| Group         | Tools                                                                                                                       | Notes                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Servers       | `servers_list`, `server_get`                                                                                                | Discover configured targets and descriptions. |
+| Read          | `sessions_list`, `session_get`, `session_status`, `session_messages`, `session_diff`, `sessions_search`, `sessions_compare` | Never mutate OpenCode state.                  |
+| Write (gated) | `session_create`, `session_prompt`, `session_interrupt`, `session_schedule`                                                 | Require the write gate and allowlist.         |
+
+Full parameters and return shapes: [docs/tools.md](./docs/tools.md).
+
+## Write access and audit
+
+Writes are disabled by default. To enable them:
+
+1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
+2. Allowlist target sessions in the config, use `*` for all sessions, or add `create` for `session_create`.
+
+Each write tool also accepts `allowed: true`. That flag is caller-supplied and bypasses the allowlist, so do not expose write tools to untrusted clients.
+
+Denied and allowed writes go to `~/.opencode-peer-mcp/audit.log`. Override the path with `OPENCODE_PEER_MCP_AUDIT_LOG`.
+
+## Documentation
+
+- [Architecture](./docs/architecture.md)
+- [Configuration](./docs/configuration.md)
+- [MCP tools](./docs/tools.md)
+- [Deployment](./docs/deployment.md)
+- [Testing](./docs/testing.md)
+- [Evals](./docs/evals.md)
+- [Troubleshooting](./docs/troubleshooting.md)
+- [Versioning](./docs/versioning.md)
+- [Release](./doc/release.md)
+- [Examples](./examples/)
 
 ## Development
 
@@ -12,97 +129,6 @@ Use the Bun canary build. `bun lint` exists only in canary builds: `bun upgrade 
 - `bun run typecheck`, `bun run lint`, `bun run format:check`: static checks.
 
 The pre-commit hook runs `bun fmt --staged`, `bun lint --staged --fix`, `bun check`, and `bun check -p tsconfig.tests.json`. Run the commit with the canary `bun` first on `PATH`.
-
-## Installation
-
-```bash
-bun install
-bun run build
-```
-
-## Configuration
-
-Servers are supplied in a YAML config file. Secrets are referenced by environment variable name, never stored directly.
-
-Default path: `~/.config/opencode-peer-mcp/servers.yaml`.
-
-```yaml
-servers:
-  - id: local
-    description: General coding and repository work
-    url: http://127.0.0.1:49374
-    auth: basic
-    password_env: OPENCODE_LOCAL_PASSWORD
-    auth: basic
-  - id: remote
-    description: Data analysis, reporting, and dashboards
-    url: http://127.0.0.2:49374
-    auth: basic
-    password_env: OPENCODE_REMOTE_PASSWORD
-    auth: basic
-```
-
-Set `OPENCODE_PEER_MCP_CONFIG` to the config file path and `OPENCODE_PEER_MCP_WRITE_ENABLED=true` to enable gated writes.
-
-## Usage
-
-Run the built server:
-
-```bash
-node dist/index.js
-```
-
-Or configure it as an MCP server in your MCP client using the deployment snippet below.
-
-## MCP tools
-
-`servers_list`, `server_get`, `sessions_list`, `session_get`, `session_status`, `session_messages`, `session_diff`, `sessions_search`, `sessions_compare`, `session_create`, `session_prompt`, `session_interrupt`, `session_schedule`.
-
-## Write access
-
-Write operations are disabled by default. To enable them:
-
-1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true`.
-2. Allowlist target sessions in the config or via tool arguments.
-
-Denied attempts are recorded in the audit log (`~/.opencode-peer-mcp/audit.log`).
-
-## Troubleshooting
-
-See [docs/troubleshooting.md](./docs/troubleshooting.md) for common failures and fixes.
-
-- Integration tests require `opencode` on `PATH`.
-- If tools fail to connect, verify server URLs and that referenced environment variables are set.
-- Audit logs are written to `~/.opencode-peer-mcp/audit.log`.
-
-## Deployment
-
-```json
-{
-  "mcp": {
-    "opencode-peer": {
-      "type": "local",
-      "command": ["node", "/path/to/opencode-peer-mcp/dist/index.js"],
-      "environment": {
-        "OPENCODE_PEER_MCP_CONFIG": "/home/jack/.config/opencode-peer-mcp/servers.yaml"
-      }
-    }
-  }
-}
-```
-
-## Documentation
-
-- [Architecture](./docs/architecture.md)
-- [Configuration](./docs/configuration.md)
-- [MCP tools](./docs/tools.md)
-- [Testing](./docs/testing.md)
-- [Evals](./docs/evals.md)
-- [Deployment](./docs/deployment.md)
-- [Release](./doc/release.md)
-- [Versioning](./docs/versioning.md)
-- [Troubleshooting](./docs/troubleshooting.md)
-- [Examples](./examples/)
 
 ## Contributing
 
