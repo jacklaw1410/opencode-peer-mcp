@@ -26,6 +26,22 @@ describe('resolveAuth', () => {
     });
   });
 
+  it('uses a configured username override', () => {
+    process.env.TEST_PASSWORD = 'secret';
+    const server: ServerConfig = {
+      id: 'local',
+      url: 'http://example.test',
+      username: 'custom-user',
+      password_env: 'TEST_PASSWORD',
+      auth: 'basic',
+    };
+    expect(resolveAuth(server)).toEqual({
+      auth: 'basic',
+      username: 'custom-user',
+      password: 'secret',
+    });
+  });
+
   it('resolves explicit none', () => {
     const server: ServerConfig = {
       id: 'local',

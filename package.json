@@ -16,10 +16,7 @@
     "agent-orchestration",
     "remote-agents",
     "opencode",
-    "opencode-ai",
-    "local-first",
-    "zero-config",
-    "session-bridge"
+    "opencode-ai"
   ],
   "homepage": "https://github.com/jacklaw1410/opencode-peer-mcp#readme",
   "bugs": {

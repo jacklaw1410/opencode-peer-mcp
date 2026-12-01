@@ -65,7 +65,7 @@ describe('discoverLocalServer', () => {
       auth: 'basic',
       username: 'opencode',
       password: 'registered-secret',
-      allowlist: [],
+      allowlist: ['*'],
     });
     const headers = captured[0]?.headers as Record<string, string>;
     expect(headers.authorization).toBe(
@@ -74,63 +74,24 @@ describe('discoverLocalServer', () => {
     expect(logs.join('\n')).not.toContain('registered-secret');
   });
 
-  it('uses an auth-none registration without a password', async () => {
+  it('warns and returns no servers when the registration has no password', async () => {
     const dir = await tempDir();
     const registrationPath = join(dir, 'service.json');
     await writeFile(
       registrationPath,
       JSON.stringify({ url: 'http://127.0.0.1:4999' }),
     );
+    const logs: string[] = [];
 
     const servers = await discoverLocalServer({
       env: {},
       registrationPath,
       fetchImpl: healthyFetch(),
-      log: () => undefined,
+      log: (message) => logs.push(message),
     });
 
-    expect(servers[0]).toMatchObject({ auth: 'none' });
-  });
-
-  it('prefers environment overrides over the registration', async () => {
-    const dir = await tempDir();
-    const registrationPath = join(dir, 'service.json');
-    await writeFile(
-      registrationPath,
-      JSON.stringify({
-        url: 'http://127.0.0.1:1111',
-        password: 'registered-secret',
-      }),
-    );
-
-    const servers = await discoverLocalServer({
-      env: {
-        OPENCODE_PEER_MCP_LOCAL_URL: 'http://127.0.0.1:2222',
-        OPENCODE_PEER_MCP_LOCAL_PASSWORD: 'override-secret',
-      },
-      registrationPath,
-      fetchImpl: healthyFetch(),
-      log: () => undefined,
-    });
-
-    expect(servers[0]).toMatchObject({
-      url: 'http://127.0.0.1:2222/',
-      auth: 'basic',
-      password: 'override-secret',
-    });
-  });
-
-  it('supports a manual server with no password through overrides', async () => {
-    const servers = await discoverLocalServer({
-      env: { OPENCODE_PEER_MCP_LOCAL_URL: 'http://127.0.0.1:2222' },
-      registrationPath: '/nonexistent/service.json',
-      fetchImpl: healthyFetch(),
-      log: () => undefined,
-    });
-    expect(servers[0]).toMatchObject({
-      url: 'http://127.0.0.1:2222/',
-      auth: 'none',
-    });
+    expect(servers).toEqual([]);
+    expect(logs.join('\n')).toContain('invalid local OpenCode service');
   });
 
   it('warns and returns no servers when discovery finds no registration', async () => {
@@ -148,7 +109,6 @@ describe('discoverLocalServer', () => {
     const output = logs.join('\n');
     expect(output).toContain('no local OpenCode service registration');
     expect(output).toContain('opencode serve --service');
-    expect(output).toContain('OPENCODE_PEER_MCP_LOCAL_URL');
     expect(output).toContain('starting with no servers');
   });
 

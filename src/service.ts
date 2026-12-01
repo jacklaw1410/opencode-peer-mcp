@@ -115,7 +115,7 @@ export class PeerService {
     const available = this.options.servers;
     if (available.length === 0) {
       throw new Error(
-        'No servers are available. Start OpenCode with `opencode serve --service`, set OPENCODE_PEER_MCP_LOCAL_URL, or create a config file.',
+        'No servers are available. Start OpenCode with `opencode serve --service`, or create a config file.',
       );
     }
     if (available.length === 1) return available[0]!;

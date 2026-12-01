@@ -13,8 +13,7 @@ export interface LoadServersOptions extends Pick<
  * Load the server registry.
  *
  * A config file always wins and disables discovery. Without a config file the
- * implicit local server is discovered from OpenCode's service registration or
- * the local environment overrides.
+ * implicit local server is discovered from OpenCode's service registration.
  */
 export async function loadServers(
   options: LoadServersOptions = {},

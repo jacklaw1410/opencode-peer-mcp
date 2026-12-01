@@ -24,16 +24,18 @@
 
 ## Demo
 
-Illustrative same-machine session. No config file:
+Illustrative session with two configured servers:
 
 ```text
-> Find sessions about the billing migration.
+> List my servers, then find sessions about the billing migration.
 
 servers_list
-  local  Local OpenCode server on this machine
+  laptop       General coding and repository work
+  workstation  Data analysis, reporting, and dashboards
 
 sessions_search  query="billing migration"
-  local/ses_4f2a  Refactor invoice retry logic
+  laptop/ses_4f2a       Refactor invoice retry logic
+  workstation/ses_9c1d  Billing migration rollout plan
 ```
 
 ## Quickstart
@@ -57,13 +59,13 @@ sessions_search  query="billing migration"
    }
    ```
 
-   No `servers.yaml` is needed. The bridge discovers the OpenCode server running on this machine and calls it `local`.
+   Without a `servers.yaml`, the bridge discovers the OpenCode server running on this machine and calls it `local`.
 
 3. Restart your client and ask:
 
    > List my servers, then find sessions about the billing migration.
 
-Discovery reads OpenCode's service registration at `$XDG_STATE_HOME/opencode/service.json`, or `~/.local/state/opencode/service.json` when `XDG_STATE_HOME` is unset. If you start a server manually with `opencode serve`, set `OPENCODE_PEER_MCP_LOCAL_URL` and, when the server has a password, `OPENCODE_PEER_MCP_LOCAL_PASSWORD` in the MCP client environment.
+Discovery reads OpenCode's service registration at `$XDG_STATE_HOME/opencode/service.json`, or `~/.local/state/opencode/service.json` when `XDG_STATE_HOME` is unset. For a server started manually, add it to `servers.yaml` with its URL and password.
 
 ## Cross-machine use
 
@@ -74,15 +76,16 @@ servers:
   - id: laptop
     description: General coding and repository work
     url: http://127.0.0.1:49374
-    auth: none
+    auth: basic
+    password_env: OPENCODE_LOCAL_PASSWORD
   - id: workstation
     description: Data analysis, reporting, and dashboards
-    url: http://100.64.0.12:49374
+    url: http://127.0.0.2:49374
     auth: basic
     password_env: OPENCODE_WORKSTATION_PASSWORD
 ```
 
-`auth` accepts `basic` or `none`. `basic` reads the password from the environment variable named by `password_env`; the fixed username is `opencode`. Secrets are referenced by name, never stored in the file.
+`auth` accepts `basic` or `none`. `basic` reads the password from the environment variable named by `password_env` with a fixed username `opencode`. Secrets are referenced by name, never stored in the file. OpenCode always requires Basic auth, including for the default local server; `none` only fits a server behind an auth-terminating proxy.
 
 When a config file exists, discovery does not run and only configured servers are used. With multiple servers, pass `server` on server-addressed tools. With exactly one server, you can omit it. `sessions_search` always searches every server unless you pass `servers`.
 
@@ -106,7 +109,7 @@ Writes are disabled by default. To enable them:
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
 2. Allowlist target sessions in the config, use `*` for all sessions, or add `create` for `session_create`.
 
-The implicit `local` server has an empty allowlist. Pass `allowed: true` on a write tool call to allow that call, or add a config file with an allowlist. That flag is caller-supplied and bypasses the allowlist, so do not expose write tools to untrusted clients.
+The implicit `local` server allows all sessions. Configured servers use their own allowlists. Each write tool also accepts `allowed: true`, which is caller-supplied and bypasses the allowlist, so do not expose write tools to untrusted clients.
 
 Denied and allowed writes go to `~/.opencode-peer-mcp/audit.log`. Override the path with `OPENCODE_PEER_MCP_AUDIT_LOG`.
 

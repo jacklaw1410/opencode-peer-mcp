@@ -66,28 +66,10 @@ describe('loadConfig', () => {
     await expect(loadConfig(file)).rejects.toThrow(/Duplicate server id/);
   });
 
-  it('rejects bearer auth with a clear validation error', async () => {
+  it('rejects an unsupported auth mode', async () => {
     const file = await writeConfig(
-      'servers:\n  - id: remote\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n    auth: bearer\n',
+      'servers:\n  - id: remote\n    url: http://127.0.0.1:49374\n    auth: oauth\n',
     );
-    await expect(loadConfig(file)).rejects.toThrow(
-      /Bearer auth is not supported by OpenCode/,
-    );
-  });
-
-  it('rejects token_env with a clear validation error', async () => {
-    const file = await writeConfig(
-      'servers:\n  - id: remote\n    url: http://127.0.0.1:49374\n    token_env: TEST_TOKEN\n    auth: none\n',
-    );
-    await expect(loadConfig(file)).rejects.toThrow(
-      /Bearer tokens are not supported/,
-    );
-  });
-
-  it('rejects unknown server fields', async () => {
-    const file = await writeConfig(
-      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    auth: none\n    username: someone\n',
-    );
-    await expect(loadConfig(file)).rejects.toThrow(/username/);
+    await expect(loadConfig(file)).rejects.toThrow(/auth/);
   });
 });

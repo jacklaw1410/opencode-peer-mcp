@@ -4,36 +4,15 @@ import { z } from 'zod';
 import { toResolvedServer } from './auth.js';
 import type { ResolvedServer, ServerConfig } from './types.js';
 
-const ServerSchema = z
-  .object({
-    id: z.string().min(1),
-    description: z.string().min(1).optional(),
-    url: z.string().url(),
-    password_env: z.string().min(1).optional(),
-    token_env: z.unknown().optional(),
-    auth: z.enum(['basic', 'none', 'bearer']),
-    timeout_ms: z.number().int().positive().optional(),
-    allowlist: z.array(z.string()).optional(),
-  })
-  .strict()
-  .superRefine((server, ctx) => {
-    if (server.token_env !== undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['token_env'],
-        message:
-          'Bearer tokens are not supported. Remove token_env and use "auth: basic" with password_env, or "auth: none".',
-      });
-    }
-    if (server.auth === 'bearer') {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['auth'],
-        message:
-          'Bearer auth is not supported by OpenCode. Use "auth: basic" with password_env, or "auth: none".',
-      });
-    }
-  });
+const ServerSchema = z.object({
+  id: z.string().min(1),
+  description: z.string().min(1).optional(),
+  url: z.string().url(),
+  password_env: z.string().min(1).optional(),
+  auth: z.enum(['basic', 'none']),
+  timeout_ms: z.number().int().positive().optional(),
+  allowlist: z.array(z.string()).optional(),
+});
 
 const ConfigSchema = z.object({
   servers: z.array(ServerSchema).default([]),

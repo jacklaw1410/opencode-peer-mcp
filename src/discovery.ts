@@ -13,7 +13,7 @@ export const LOCAL_SERVER_DESCRIPTION = 'Local OpenCode server on this machine';
 
 const RegistrationSchema = z.object({
   url: z.string().url(),
-  password: z.string().min(1).optional(),
+  password: z.string().min(1),
 });
 
 export interface DiscoverLocalOptions {
@@ -32,22 +32,16 @@ export function defaultRegistrationPath(
   return join(stateHome, 'opencode', 'service.json');
 }
 
-export function localServer(url: string, password?: string): ResolvedServer {
-  const base = {
+export function localServer(url: string, password: string): ResolvedServer {
+  return {
     id: LOCAL_SERVER_ID,
     description: LOCAL_SERVER_DESCRIPTION,
     url,
-    timeoutMs: DEFAULT_TIMEOUT_MS,
-    allowlist: [] as string[],
-  };
-  if (password === undefined) {
-    return { ...base, auth: 'none' };
-  }
-  return {
-    ...base,
     auth: 'basic',
     username: OPENCODE_USERNAME,
     password,
+    timeoutMs: DEFAULT_TIMEOUT_MS,
+    allowlist: ['*'],
   };
 }
 
@@ -85,8 +79,7 @@ function warning(message: string): string {
 
 function actionHint(configPath: string | undefined, registrationPath: string) {
   return (
-    'Start OpenCode with `opencode serve --service`, ' +
-    'set OPENCODE_PEER_MCP_LOCAL_URL (and OPENCODE_PEER_MCP_LOCAL_PASSWORD), ' +
+    'Start OpenCode with `opencode serve --service` ' +
     `or create ${configPath ?? 'a servers.yaml config file'}. ` +
     `Local registration is read from ${registrationPath}.`
   );
@@ -95,9 +88,10 @@ function actionHint(configPath: string | undefined, registrationPath: string) {
 /**
  * Discover the local OpenCode server for zero-config use.
  *
- * Environment overrides win over the service registration. Any failure is
- * logged as an actionable warning and yields no servers; discovery never
- * throws. Passwords are never included in log messages.
+ * Reads OpenCode's service registration, probes the server, and returns it as
+ * `local`. Any failure is logged as an actionable warning and yields no
+ * servers; discovery never throws. Passwords are never included in log
+ * messages.
  */
 export async function discoverLocalServer(
   options: DiscoverLocalOptions = {},
@@ -109,37 +103,6 @@ export async function discoverLocalServer(
     options.registrationPath ?? defaultRegistrationPath(env);
   const probeTimeoutMs = options.probeTimeoutMs ?? 2000;
   const hint = actionHint(options.configPath, registrationPath);
-
-  const overrideUrl = env.OPENCODE_PEER_MCP_LOCAL_URL;
-  if (overrideUrl !== undefined && overrideUrl !== '') {
-    let url: string;
-    try {
-      url = new URL(overrideUrl).toString();
-    } catch {
-      log(
-        warning(
-          `OPENCODE_PEER_MCP_LOCAL_URL is not a valid URL; starting with no servers. ${hint}`,
-        ),
-      );
-      return [];
-    }
-    const server = localServer(url, env.OPENCODE_PEER_MCP_LOCAL_PASSWORD);
-    const result = await probe(server, fetchImpl, probeTimeoutMs);
-    if (result.ok) {
-      log(
-        warning(
-          `using local OpenCode server from environment at ${server.url}`,
-        ),
-      );
-      return [server];
-    }
-    log(
-      warning(
-        `local OpenCode server from OPENCODE_PEER_MCP_LOCAL_URL at ${server.url} is not healthy (${result.reason}); starting with no servers. ${hint}`,
-      ),
-    );
-    return [];
-  }
 
   let raw: string;
   try {

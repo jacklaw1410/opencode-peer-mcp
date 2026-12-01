@@ -4,19 +4,19 @@
 
 Symptom: `opencode-peer-mcp: no config file and no local OpenCode service registration at ...; starting with no servers`.
 
-Fix: start OpenCode with `opencode serve --service` so it writes `$XDG_STATE_HOME/opencode/service.json` (default `~/.local/state/opencode/service.json`). If you start a server manually, set `OPENCODE_PEER_MCP_LOCAL_URL` and, when the server has a password, `OPENCODE_PEER_MCP_LOCAL_PASSWORD`.
+Fix: start OpenCode with `opencode serve --service` so it writes `$XDG_STATE_HOME/opencode/service.json` (default `~/.local/state/opencode/service.json`). For a manually started server, add it to `servers.yaml` with its URL and password.
 
 ## Local server found but not healthy
 
 Symptom: `... did not answer its health probe (HTTP 401)` or a connection error.
 
-Fix: check that the registered URL is reachable and that the registered password is current. For a manual server, verify `OPENCODE_PEER_MCP_LOCAL_URL` and `OPENCODE_PEER_MCP_LOCAL_PASSWORD`. The password is never printed in the warning.
+Fix: check that the registered URL is reachable and that the registered password is current. The password is never printed in the warning.
 
-## Bearer auth rejected
+## `auth: none` gets 401
 
-Symptom: `Bearer auth is not supported by OpenCode` or `Bearer tokens are not supported`.
+Symptom: OpenCode returns `401` with `{"_tag":"UnauthorizedError","message":"Authentication required"}`.
 
-Fix: OpenCode implements HTTP Basic auth only. Replace `auth: bearer` with `auth: basic` plus `password_env`, or use `auth: none`. Remove `token_env`.
+Fix: OpenCode always requires Basic auth, including the default local server. Use `auth: basic` with `password_env`, or rely on discovery for the local server. `auth: none` only fits a server behind an auth-terminating proxy.
 
 ## Missing environment variable
 
@@ -40,7 +40,7 @@ Fix: check `servers_list` and pass an exact id. A config file disables local dis
 
 Symptom: `Write denied: writes disabled` or `Write denied: session not allowlisted`.
 
-Fix: set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string), then add the session id or `*` to the server allowlist. `session_create` needs the `create` token or `*`. You can also pass `allowed: true` on the tool call, but that bypasses the allowlist; withhold it from untrusted clients. The implicit `local` server has an empty allowlist. Denials are recorded in the audit log.
+Fix: set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string). Configured servers need the session id or `*` in their allowlist; `session_create` needs `create` or `*`. The implicit `local` server allows all sessions. You can also pass `allowed: true` on the tool call, but that bypasses the allowlist; withhold it from untrusted clients. Denials are recorded in the audit log.
 
 ## Scheduled prompt did not fire
 

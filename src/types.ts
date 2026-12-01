@@ -4,6 +4,7 @@ export interface ServerConfig {
   id: string;
   description?: string;
   url: string;
+  username?: string;
   password_env?: string;
   auth: AuthMode;
   timeout_ms?: number;

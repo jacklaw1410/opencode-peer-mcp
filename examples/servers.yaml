@@ -2,7 +2,8 @@ servers:
   - id: local
     description: General coding and repository work
     url: http://127.0.0.1:49374
-    auth: none
+    password_env: OPENCODE_LOCAL_PASSWORD
+    auth: basic
     timeout_ms: 10000
     allowlist:
       - ses_local_example

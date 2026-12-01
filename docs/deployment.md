@@ -28,24 +28,7 @@ Add the bridge to your MCP client configuration. For OpenCode, edit `~/.config/o
 
 No `servers.yaml` is needed. The bridge discovers the local server, probes it, and exposes it as `local`.
 
-For a manually started server, set the local overrides in the `environment` block:
-
-```json
-{
-  "mcp": {
-    "opencode-peer": {
-      "type": "local",
-      "command": ["node", "/path/to/opencode-peer-mcp/dist/index.js"],
-      "environment": {
-        "OPENCODE_PEER_MCP_LOCAL_URL": "http://127.0.0.1:4096",
-        "OPENCODE_PEER_MCP_LOCAL_PASSWORD": "set-in-the-launch-environment"
-      }
-    }
-  }
-}
-```
-
-Both overrides take precedence over the service registration. The `environment` block is client configuration, not a general secret store. Prefer inheriting secrets from the process environment where the client supports it.
+For a manually started server, add it to `servers.yaml` with its URL and password. Discovery only reads the OpenCode service registration.
 
 ## Cross-machine setup
 

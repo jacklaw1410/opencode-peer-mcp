@@ -26,7 +26,7 @@ export function resolveAuth(server: ServerConfig): {
     }
     return {
       auth: 'basic',
-      username: OPENCODE_USERNAME,
+      username: server.username ?? OPENCODE_USERNAME,
       password,
     };
   }

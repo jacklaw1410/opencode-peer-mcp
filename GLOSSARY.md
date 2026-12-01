@@ -6,11 +6,11 @@ An OpenCode instance the peer MCP can address. Either configured in `servers.yam
 
 ## Local server
 
-The implicit server with id `local`. Available only when no config file exists. Discovered from OpenCode's service registration or the `OPENCODE_PEER_MCP_LOCAL_URL` and `OPENCODE_PEER_MCP_LOCAL_PASSWORD` overrides, then probed before use.
+The implicit server with id `local`. Available only when no config file exists. Discovered from OpenCode's service registration, then probed before use. Uses the registered Basic password and allows all sessions for writes.
 
 ## Discovery
 
-The startup path that finds the local server when no config file exists. Reads the service registration or local environment overrides, probes the server, and starts with no servers on failure.
+The startup path that finds the local server when no config file exists. Reads the service registration, probes the server, and starts with no servers on failure.
 
 ## Session
 
@@ -26,11 +26,7 @@ The optional user-supplied registry of servers. When present, it disables discov
 
 ## Auth mode
 
-How the peer MCP authenticates to a server. Supports `basic` and `none`. Basic auth uses the fixed username `opencode` and an HTTP Basic password.
-
-## Server argument
-
-The optional `server` parameter on server-addressed tools. Omitted when exactly one server is available; required when multiple servers are available.
+How the peer MCP authenticates to a server. Supports `basic` and `none`. Basic auth uses the fixed username `opencode` and an HTTP Basic password. OpenCode always requires Basic auth, including for the default local server; `none` only fits a server behind an auth-terminating proxy.
 
 ## Write gate
 
@@ -38,7 +34,7 @@ The condition that must hold before any write operation executes: global write e
 
 ## Allowlisted session
 
-A session explicitly permitted for write operations by config or tool argument. Default empty. The implicit `local` server starts with an empty allowlist.
+A session explicitly permitted for write operations by config or tool argument. Configured servers default to empty. The implicit `local` server allows all sessions.
 
 ## Audit log
 
