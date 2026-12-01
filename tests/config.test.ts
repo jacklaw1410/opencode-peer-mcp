@@ -28,48 +28,43 @@ describe('loadConfig', () => {
     expect(await loadConfig(join(dir, 'missing.yaml'))).toBeUndefined();
   });
 
-  it('parses servers and resolves basic auth from env', async () => {
+  it('parses servers and resolves Basic credentials from env', async () => {
     process.env.TEST_PASSWORD = 'secret';
     const file = await writeConfig(
-      'servers:\n  - id: local\n    description: Local coding server\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n    auth: basic\n',
+      'servers:\n  - id: local\n    description: Local coding server\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n',
     );
     const servers = await loadConfig(file);
     expect(servers).toHaveLength(1);
     expect(servers?.[0]).toMatchObject({
       id: 'local',
       description: 'Local coding server',
-      auth: 'basic',
       username: 'opencode',
       password: 'secret',
     });
+    expect(servers?.[0]).not.toHaveProperty('auth');
   });
 
   it('leaves description undefined when omitted', async () => {
+    process.env.TEST_PASSWORD = 'secret';
     const file = await writeConfig(
-      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    auth: none\n',
+      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n',
     );
     const servers = await loadConfig(file);
     expect(servers?.[0]?.description).toBeUndefined();
   });
 
-  it('rejects a server entry without auth', async () => {
+  it('rejects a server entry without password_env', async () => {
     const file = await writeConfig(
-      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n',
+      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n',
     );
-    await expect(loadConfig(file)).rejects.toThrow(/auth/);
+    await expect(loadConfig(file)).rejects.toThrow(/password_env/);
   });
 
   it('rejects duplicate server ids', async () => {
+    process.env.TEST_PASSWORD = 'secret';
     const file = await writeConfig(
-      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    auth: none\n  - id: local\n    url: http://127.0.0.1:49375\n    auth: none\n',
+      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n  - id: local\n    url: http://127.0.0.1:49375\n    password_env: TEST_PASSWORD\n',
     );
     await expect(loadConfig(file)).rejects.toThrow(/Duplicate server id/);
-  });
-
-  it('rejects an unsupported auth mode', async () => {
-    const file = await writeConfig(
-      'servers:\n  - id: remote\n    url: http://127.0.0.1:49374\n    auth: oauth\n',
-    );
-    await expect(loadConfig(file)).rejects.toThrow(/auth/);
   });
 });

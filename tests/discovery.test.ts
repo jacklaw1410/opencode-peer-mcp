@@ -62,7 +62,6 @@ describe('discoverLocalServer', () => {
     expect(servers[0]).toMatchObject({
       id: 'local',
       url: 'http://127.0.0.1:4999',
-      auth: 'basic',
       username: 'opencode',
       password: 'registered-secret',
       allowlist: ['*'],
@@ -177,8 +176,9 @@ describe('loadServers', () => {
     const configPath = join(dir, 'servers.yaml');
     await writeFile(
       configPath,
-      'servers:\n  - id: configured\n    url: http://127.0.0.1:49374\n    auth: none\n',
+      'servers:\n  - id: configured\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n',
     );
+    process.env.TEST_PASSWORD = 'secret';
     let probed = false;
 
     const servers = await loadServers({
@@ -194,12 +194,14 @@ describe('loadServers', () => {
 
     expect(probed).toBe(false);
     expect(servers.map((server) => server.id)).toEqual(['configured']);
+    delete process.env.TEST_PASSWORD;
   });
 
   it('does not discover when a config file exists with no servers', async () => {
     const dir = await tempDir();
     const configPath = join(dir, 'servers.yaml');
     await writeFile(configPath, 'servers: []\n');
+    process.env.TEST_PASSWORD = 'secret';
     let probed = false;
 
     const servers = await loadServers({

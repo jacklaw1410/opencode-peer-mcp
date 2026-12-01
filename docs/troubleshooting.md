@@ -12,11 +12,11 @@ Symptom: `... did not answer its health probe (HTTP 401)` or a connection error.
 
 Fix: check that the registered URL is reachable and that the registered password is current. The password is never printed in the warning.
 
-## `auth: none` gets 401
+## OpenCode returns 401
 
 Symptom: OpenCode returns `401` with `{"_tag":"UnauthorizedError","message":"Authentication required"}`.
 
-Fix: OpenCode always requires Basic auth, including the default local server. Use `auth: basic` with `password_env`, or rely on discovery for the local server. `auth: none` only fits a server behind an auth-terminating proxy.
+Fix: OpenCode always requires Basic auth, including the default local server. Check that `password_env` names a set environment variable with the current password, or rely on discovery for the local server.
 
 ## Missing environment variable
 

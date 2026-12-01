@@ -55,7 +55,6 @@ test('server_get returns the details of alpha and beta', async () => {
     id: 'alpha',
     description: 'General coding and repository work',
     url: `http://127.0.0.1:${SERVERS.alpha.port}`,
-    auth: 'basic',
   });
 
   const beta = await callTool(client, 'server_get', { server: 'beta' });
@@ -63,7 +62,6 @@ test('server_get returns the details of alpha and beta', async () => {
   expect(JSON.parse(toolText(beta))).toMatchObject({
     id: 'beta',
     url: `http://127.0.0.1:${SERVERS.beta.port}`,
-    auth: 'basic',
   });
 });
 

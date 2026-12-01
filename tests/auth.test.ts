@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import {
   OPENCODE_USERNAME,
-  resolveAuth,
+  resolveCredentials,
   toResolvedServer,
 } from '../src/auth.js';
 import type { ServerConfig } from '../src/types.js';
@@ -10,17 +10,15 @@ afterEach(() => {
   delete process.env.TEST_PASSWORD;
 });
 
-describe('resolveAuth', () => {
-  it('resolves basic auth from env with fixed username', () => {
+describe('resolveCredentials', () => {
+  it('resolves the password from env with the fixed username', () => {
     process.env.TEST_PASSWORD = 'secret';
     const server: ServerConfig = {
       id: 'local',
       url: 'http://example.test',
       password_env: 'TEST_PASSWORD',
-      auth: 'basic',
     };
-    expect(resolveAuth(server)).toEqual({
-      auth: 'basic',
+    expect(resolveCredentials(server)).toEqual({
       username: OPENCODE_USERNAME,
       password: 'secret',
     });
@@ -33,31 +31,11 @@ describe('resolveAuth', () => {
       url: 'http://example.test',
       username: 'custom-user',
       password_env: 'TEST_PASSWORD',
-      auth: 'basic',
     };
-    expect(resolveAuth(server)).toEqual({
-      auth: 'basic',
+    expect(resolveCredentials(server)).toEqual({
       username: 'custom-user',
       password: 'secret',
     });
-  });
-
-  it('resolves explicit none', () => {
-    const server: ServerConfig = {
-      id: 'local',
-      url: 'http://example.test',
-      auth: 'none',
-    };
-    expect(resolveAuth(server)).toEqual({ auth: 'none' });
-  });
-
-  it('throws when basic auth has no password env', () => {
-    const server: ServerConfig = {
-      id: 'local',
-      url: 'http://example.test',
-      auth: 'basic',
-    };
-    expect(() => resolveAuth(server)).toThrow(/no password_env/);
   });
 
   it('throws when the referenced env var is missing', () => {
@@ -65,25 +43,27 @@ describe('resolveAuth', () => {
       id: 'local',
       url: 'http://example.test',
       password_env: 'MISSING_PASSWORD',
-      auth: 'basic',
     };
-    expect(() => resolveAuth(server)).toThrow(/not set/);
+    expect(() => resolveCredentials(server)).toThrow(/not set/);
   });
 });
 
 describe('toResolvedServer', () => {
   it('applies defaults', () => {
+    process.env.TEST_PASSWORD = 'secret';
     const server: ServerConfig = {
       id: 'local',
       url: 'http://example.test',
-      auth: 'none',
+      password_env: 'TEST_PASSWORD',
     };
     expect(toResolvedServer(server)).toMatchObject({
       id: 'local',
       url: 'http://example.test',
-      auth: 'none',
+      username: 'opencode',
+      password: 'secret',
       timeoutMs: 15000,
       allowlist: [],
     });
+    expect(toResolvedServer(server)).not.toHaveProperty('auth');
   });
 });

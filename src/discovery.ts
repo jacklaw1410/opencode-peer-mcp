@@ -37,7 +37,6 @@ export function localServer(url: string, password: string): ResolvedServer {
     id: LOCAL_SERVER_ID,
     description: LOCAL_SERVER_DESCRIPTION,
     url,
-    auth: 'basic',
     username: OPENCODE_USERNAME,
     password,
     timeoutMs: DEFAULT_TIMEOUT_MS,
@@ -53,10 +52,10 @@ async function probe(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const headers: Record<string, string> = { accept: 'application/json' };
-    if (server.auth === 'basic') {
-      headers.authorization = basicAuthHeader(server.username, server.password);
-    }
+    const headers: Record<string, string> = {
+      accept: 'application/json',
+      authorization: basicAuthHeader(server.username, server.password),
+    };
     const response = await fetchImpl(new URL('/api/info', server.url), {
       headers,
       signal: controller.signal,

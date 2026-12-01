@@ -6,10 +6,10 @@ The `server` parameter is optional when exactly one server is available. With mu
 
 ## Server tools
 
-| Tool           | Parameters | Description                                                                          |
-| -------------- | ---------- | ------------------------------------------------------------------------------------ |
-| `servers_list` | none       | List available servers with id, description, url, auth mode, timeout, and allowlist. |
-| `server_get`   | `server?`  | Get one server, including its description when set. Defaults to the only server.     |
+| Tool           | Parameters | Description                                                                      |
+| -------------- | ---------- | -------------------------------------------------------------------------------- |
+| `servers_list` | none       | List available servers with id, description, url, timeout, and allowlist.        |
+| `server_get`   | `server?`  | Get one server, including its description when set. Defaults to the only server. |
 
 ## Session read tools
 

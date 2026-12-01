@@ -41,14 +41,12 @@ test('servers_list reports the implicit local server without a config file', asy
   const servers = JSON.parse(toolText(result)) as Array<{
     id: string;
     url: string;
-    auth: string;
     allowlist: string[];
   }>;
   expect(servers).toEqual([
     expect.objectContaining({
       id: 'local',
       url: `http://127.0.0.1:${SERVERS.alpha.port}`,
-      auth: 'basic',
       allowlist: ['*'],
     }),
   ]);

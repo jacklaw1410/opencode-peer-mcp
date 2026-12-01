@@ -8,8 +8,7 @@ const ServerSchema = z.object({
   id: z.string().min(1),
   description: z.string().min(1).optional(),
   url: z.string().url(),
-  password_env: z.string().min(1).optional(),
-  auth: z.enum(['basic', 'none']),
+  password_env: z.string().min(1),
   timeout_ms: z.number().int().positive().optional(),
   allowlist: z.array(z.string()).optional(),
 });

@@ -10,7 +10,6 @@ describe('createMcpServer', () => {
         {
           id: 'local',
           url: 'http://example.test',
-          auth: 'none',
           timeoutMs: 1,
           allowlist: [],
         },
@@ -20,7 +19,6 @@ describe('createMcpServer', () => {
       getServer: mock(() => ({
         id: 'local',
         url: 'http://example.test',
-        auth: 'none',
         timeoutMs: 1,
         allowlist: [],
       })),

@@ -2,7 +2,7 @@
 
 ## Server
 
-An OpenCode instance the peer MCP can address. Either configured in `servers.yaml` with a user-supplied `server_id`, or the implicit `local` server discovered on this machine when no config file exists.
+An OpenCode instance the peer MCP can address. Either configured in `servers.yaml` with a user-supplied `server_id`, or the implicit `local` server discovered on this machine when no config file exists. Every server uses HTTP Basic auth with username `opencode`.
 
 ## Local server
 
@@ -23,10 +23,6 @@ The external MCP role of this project: list, read, compare, and optionally inter
 ## Config
 
 The optional user-supplied registry of servers. When present, it disables discovery. Secrets are referenced by environment variable name, never stored directly.
-
-## Auth mode
-
-How the peer MCP authenticates to a server. Supports `basic` and `none`. Basic auth uses the fixed username `opencode` and an HTTP Basic password. OpenCode always requires Basic auth, including for the default local server; `none` only fits a server behind an auth-terminating proxy.
 
 ## Write gate
 

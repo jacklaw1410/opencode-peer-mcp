@@ -11,7 +11,7 @@ Discovery reads OpenCode's local service registration:
 
 The registration contains the server URL and its Basic auth password. The bridge probes the server before use. If no healthy local server is found, startup logs an actionable warning and starts with no servers; it does not fail. The password is never logged and never returned by a tool.
 
-The implicit server allows all sessions for writes. Write tools still require `OPENCODE_PEER_MCP_WRITE_ENABLED=true`.
+The implicit server's allowlist contains `*`, so it does not block any session. As with every server, writes still require `OPENCODE_PEER_MCP_WRITE_ENABLED=true`.
 
 For a server started by hand with `opencode serve`, add it to `servers.yaml` with its URL and password instead of relying on discovery.
 
@@ -28,8 +28,7 @@ When a config file exists, discovery does not run. Only the servers in the file 
 | `id`           | yes      | Stable server identifier used by tools.                                                               |
 | `description`  | no       | What the server is best used for. Agents use it to choose a server.                                   |
 | `url`          | yes      | Base URL of the OpenCode server.                                                                      |
-| `password_env` | no       | Environment variable holding the Basic auth password. Required when `auth` is `basic`.                |
-| `auth`         | yes      | Authentication mode: `basic` or `none`.                                                               |
+| `password_env` | yes      | Environment variable holding the Basic auth password.                                                 |
 | `timeout_ms`   | no       | Per-request timeout; defaults to `15000`.                                                             |
 | `allowlist`    | no       | Session ids allowed for writes; `*` allows all sessions and create. `create` allows session creation. |
 
@@ -41,7 +40,6 @@ servers:
     description: General coding and repository work
     url: http://127.0.0.1:49374
     password_env: OPENCODE_LOCAL_PASSWORD
-    auth: basic
     timeout_ms: 10000
     allowlist:
       - '*'
@@ -49,14 +47,11 @@ servers:
     description: Data analysis, reporting, and dashboards
     url: http://100.64.0.12:49374
     password_env: OPENCODE_REMOTE_PASSWORD
-    auth: basic
 ```
 
 ## Authentication
 
-`auth` is required on every server entry. `basic` requires `password_env` and uses the fixed username `opencode`; the config schema does not expose a username field.
-
-OpenCode always requires HTTP Basic auth, including for the default local server. Use `auth: basic` with `password_env` for OpenCode. `none` sends no credentials and only fits a server behind an auth-terminating proxy or another deployment that does not require authentication.
+Every server uses HTTP Basic auth, because OpenCode always requires it. `password_env` is required and names the environment variable holding the password. The username is fixed to `opencode`; the config schema does not expose a username field.
 
 Secrets are read from the environment at startup. A missing referenced variable aborts startup for all configured servers.
 

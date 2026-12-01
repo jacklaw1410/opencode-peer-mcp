@@ -76,16 +76,14 @@ servers:
   - id: laptop
     description: General coding and repository work
     url: http://127.0.0.1:49374
-    auth: basic
     password_env: OPENCODE_LOCAL_PASSWORD
   - id: workstation
     description: Data analysis, reporting, and dashboards
     url: http://127.0.0.2:49374
-    auth: basic
     password_env: OPENCODE_WORKSTATION_PASSWORD
 ```
 
-`auth` accepts `basic` or `none`. `basic` reads the password from the environment variable named by `password_env` with a fixed username `opencode`. Secrets are referenced by name, never stored in the file. OpenCode always requires Basic auth, including for the default local server; `none` only fits a server behind an auth-terminating proxy.
+Every server uses HTTP Basic auth. `password_env` names the environment variable holding its password; the username is fixed to `opencode`. Secrets are referenced by name, never stored in the file.
 
 When a config file exists, discovery does not run and only configured servers are used. With multiple servers, pass `server` on server-addressed tools. With exactly one server, you can omit it. `sessions_search` always searches every server unless you pass `servers`.
 

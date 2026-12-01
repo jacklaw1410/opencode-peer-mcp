@@ -36,7 +36,6 @@ export interface ServerSummary {
   id: string;
   description?: string;
   url: string;
-  auth: ResolvedServer['auth'];
   timeoutMs: number;
   allowlist: string[];
 }
@@ -97,7 +96,6 @@ export class PeerService {
         ? {}
         : { description: server.description }),
       url: server.url,
-      auth: server.auth,
       timeoutMs: server.timeoutMs,
       allowlist: server.allowlist,
     };

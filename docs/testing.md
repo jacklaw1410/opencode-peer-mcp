@@ -20,7 +20,7 @@
 
 ## Unit tests
 
-Cover config loading, local discovery, startup fallback when discovery fails, auth resolution, HTTP retries and bounds, permission decisions, audit logging, peer service operations, optional `server` resolution, and MCP tool registration.
+Cover config loading, local discovery, startup fallback when discovery fails, credential resolution, HTTP retries and bounds, permission decisions, audit logging, peer service operations, optional `server` resolution, and MCP tool registration.
 
 ## Integration tests
 

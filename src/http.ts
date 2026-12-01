@@ -40,10 +40,10 @@ export class HttpClient {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
 
-    const headers: Record<string, string> = { accept: 'application/json' };
-    if (server.auth === 'basic') {
-      headers.authorization = basicAuthHeader(server.username, server.password);
-    }
+    const headers: Record<string, string> = {
+      accept: 'application/json',
+      authorization: basicAuthHeader(server.username, server.password),
+    };
     if (options.body !== undefined)
       headers['content-type'] = 'application/json';
 
