@@ -25,7 +25,7 @@ While the major version is `0`, anything may change and the public API is not st
 
 ## MCP Registry versions
 
-`server.json` carries the same version as `package.json` for a normal release. `bun run release` keeps them aligned.
+`server.json` carries the same version as `package.json` for a normal release. `bun run release` keeps them aligned, and the tag workflow publishes the registry record.
 
 - Each registry publication needs a version string that has never been published before.
 - Published registry metadata is immutable. Do not edit or reuse a published version.
