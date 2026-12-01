@@ -106,27 +106,9 @@ Each write tool also accepts `allowed: true`. That flag is caller-supplied and b
 
 Denied and allowed writes go to `~/.opencode-peer-mcp/audit.log`. Override the path with `OPENCODE_PEER_MCP_AUDIT_LOG`.
 
-## FAQ
+## Compatibility
 
-### Does an agent get write access by default?
-
-No. Write tools are disabled unless `OPENCODE_PEER_MCP_WRITE_ENABLED=true` is set and the target session is allowlisted.
-
-### Can two OpenCode sessions share context directly?
-
-No. Sessions are isolated, even on the same machine. The bridge lets one agent read, search, compare, and prompt another session.
-
-### Does it work with MCP clients other than OpenCode?
-
-Yes. It is a standard MCP server over stdio, so any MCP client can connect. OpenCode is just the common case.
-
-### Is it safe to expose an OpenCode server to the internet?
-
-No. Keep OpenCode servers on a trusted private network such as Tailscale. The bridge does not add transport security.
-
-### Can one client reach both local and remote machines?
-
-Yes. Each configured server points at a URL, so `127.0.0.1` and a private network address work the same way.
+Any MCP client works. The bridge is a standard stdio MCP server, so OpenCode is the common client but not a requirement. Give the client the `opencode-peer-mcp` command and the config path.
 
 ## Documentation
 

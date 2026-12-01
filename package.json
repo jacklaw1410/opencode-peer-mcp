@@ -6,13 +6,17 @@
     "mcp",
     "mcp-server",
     "model-context-protocol",
-    "opencode",
-    "opencode-ai",
     "ai-agent",
     "coding-agent",
-    "remote-sessions",
-    "typescript",
-    "bun"
+    "code-agent",
+    "agent-sessions",
+    "session-management",
+    "session-search",
+    "multi-agent",
+    "agent-orchestration",
+    "remote-agents",
+    "opencode",
+    "opencode-ai"
   ],
   "homepage": "https://github.com/jacklaw1410/opencode-peer-mcp#readme",
   "bugs": {
