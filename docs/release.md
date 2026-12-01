@@ -39,32 +39,50 @@ Pushing a `v*` tag starts `.github/workflows/release.yml`:
 
 1. **Validate** the tag format, `package.json` version match, annotated tag, and that the tag commit is on `main`.
 2. **Verify** with Bun canary and OpenCode 2.4.2: install, typecheck, lint, format check, unit tests, build, and integration tests.
-3. **Publish** `dist/` to npm with trusted publishing.
-4. **Create** a GitHub Release using the matching `CHANGELOG.md` section and upload `dist/` assets.
-5. **Publish** `server.json` to the MCP Registry with `mcp-publisher` and GitHub OIDC.
+3. **Publish** `dist/` to npm with trusted publishing. Skips the publish when npm already serves the same version.
+4. **Create** a GitHub Release using the matching `CHANGELOG.md` section and upload `dist/` assets. Reuses an existing release for the tag.
+5. **Publish** `server.json` to the MCP Registry through the reusable `mcp-registry` workflow.
+
+The release steps are rerunnable. A rerun skips already-published npm and GitHub release steps, then reaches the registry step.
 
 ## MCP Registry
 
-The registry stores metadata and points at the npm package. It does not host code. The release workflow publishes the registry record after npm and the GitHub Release succeed.
+The registry stores metadata and points at the npm package. It does not host code. `.github/workflows/mcp-registry.yml` owns publisher verification, npm readiness, GitHub OIDC, publish, and verification.
 
-The workflow job:
+The workflow has two entry points:
 
-1. Verifies and installs the pinned `mcp-publisher` release.
-2. Waits for the npm version to become available.
-3. Validates `server.json`.
-4. Authenticates with `mcp-publisher login github-oidc`.
-5. Publishes with `mcp-publisher publish`.
+- Automatic: the `mcp-registry` job in `.github/workflows/release.yml` calls it after npm and the GitHub Release succeed.
+- Manual: run it with a release tag to recover a failed publish or publish registry metadata alone.
+
+```bash
+gh workflow run mcp-registry.yml -f tag=v0.2.0
+gh run watch
+```
+
+The workflow:
+
+1. Validates the tag, version match, annotated tag, and `main` ancestry.
+2. Verifies and installs the pinned `mcp-publisher` release.
+3. Polls the npm registry for up to 15 minutes until the version and `mcpName` are available.
+4. Checks the registry record. An active matching version is skipped, so reruns are safe.
+5. Validates `server.json`, authenticates with `mcp-publisher login github-oidc`, and publishes when the version is missing.
+6. Waits for the registry record to become active and match `server.json`.
+
+The workflow fails when an existing npm package or registry record has the same identifier but different metadata. Published registry versions are immutable, so fix the metadata in a new version.
 
 `server.json` at the repository root is the registry record. Its `name` must equal `mcpName` in `package.json`, and both version fields must match the npm release. `bun run release` keeps the version fields aligned through the `after:bump` hook.
 
-Registry versions are immutable. Each publication needs a new version. For metadata-only changes, use a prerelease registry version and leave the npm package version unchanged. See [mcp-registry.md](mcp-registry.md#version-rules) for verification, manual recovery, and manual metadata-only publishes.
+For metadata-only changes, use a prerelease registry version and leave the npm package version unchanged. See [mcp-registry.md](mcp-registry.md#version-rules) for manual publishes and version rules.
 
 ## Configuration
 
 - `.release-it.json`: release preparation. Commits and tags, but does not push, publish npm, or create a GitHub Release. Its `after:bump` hook runs `scripts/sync-server-json-version.mjs`.
 - `package.json`: `files: ["dist"]`, `mcpName`, `license`, `repository`, and `publishConfig.access: public`. `prepack` builds `dist/` so packed artifacts contain the entry point.
 - `server.json`: MCP Registry metadata for the stdio npm package.
-- `.github/workflows/release.yml`: tag verification, npm publish, GitHub Release, and MCP Registry publish.
+- `.github/workflows/release.yml`: tag verification, npm publish, GitHub Release, and the automatic registry publish.
+- `.github/workflows/mcp-registry.yml`: reusable registry publish with manual dispatch.
+- `scripts/npm-release.mjs`: npm readiness check and 15-minute wait.
+- `scripts/registry-release.mjs`: registry state check and post-publish verification.
 
 ## npm trusted publishing setup
 
@@ -88,5 +106,6 @@ npm requires npm CLI 11.5.1+ and Node 22.14.0+. The workflow uses Node 26 and `a
 - Do not hand-edit `CHANGELOG.md` version sections, `package.json` version, or `server.json` versions during a normal release; `bun run release` owns them.
 - Do not retag or modify a published version. Use a new version instead.
 - The tag must be annotated and point at a commit on `main`.
-- Do not publish registry metadata before npm serves the matching package version.
+- Do not publish registry metadata before npm serves the matching package version. The registry workflow polls npm for up to 15 minutes.
+- Release and registry workflows are safe to rerun. They skip matching npm versions and GitHub releases, and skip an active matching registry version.
 - Published registry metadata is immutable. Publish a new version or use `mcp-publisher status` to deprecate an old one.
