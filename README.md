@@ -7,13 +7,13 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/opencode-peer-mcp"><img alt="npm version" src="https://img.shields.io/npm/v/opencode-peer-mcp?style=flat-square&color=0550ae"></a>
   <a href="https://github.com/jacklaw1410/opencode-peer-mcp/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/jacklaw1410/opencode-peer-mcp/ci.yml?branch=main&style=flat-square&color=1a7f37"></a>
-  <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/jacklaw1410/opencode-peer-mcp?style=flat-square&color=57606a"></a>
+  <a href="https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/jacklaw1410/opencode-peer-mcp?style=flat-square&color=57606a"></a>
 </p>
 
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
-  <a href="./docs/tools.md">Tools</a> ·
-  <a href="./docs/configuration.md">Configuration</a>
+  <a href="https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/tools.md">Tools</a> ·
+  <a href="https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/configuration.md">Configuration</a>
 </p>
 
 ## Why this exists
@@ -93,7 +93,7 @@ sessions_search  query="billing migration"
 | Read          | `sessions_list`, `session_get`, `session_status`, `session_messages`, `session_diff`, `sessions_search`, `sessions_compare` | Never mutate OpenCode state.                  |
 | Write (gated) | `session_create`, `session_prompt`, `session_interrupt`, `session_schedule`                                                 | Require the write gate and allowlist.         |
 
-Full parameters and return shapes: [docs/tools.md](./docs/tools.md).
+Full parameters and return shapes: [docs/tools.md](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/tools.md).
 
 ## Write access and audit
 
@@ -106,18 +106,40 @@ Each write tool also accepts `allowed: true`. That flag is caller-supplied and b
 
 Denied and allowed writes go to `~/.opencode-peer-mcp/audit.log`. Override the path with `OPENCODE_PEER_MCP_AUDIT_LOG`.
 
+## FAQ
+
+### Does an agent get write access by default?
+
+No. Write tools are disabled unless `OPENCODE_PEER_MCP_WRITE_ENABLED=true` is set and the target session is allowlisted.
+
+### Can two OpenCode sessions share context directly?
+
+No. Sessions are isolated, even on the same machine. The bridge lets one agent read, search, compare, and prompt another session.
+
+### Does it work with MCP clients other than OpenCode?
+
+Yes. It is a standard MCP server over stdio, so any MCP client can connect. OpenCode is just the common case.
+
+### Is it safe to expose an OpenCode server to the internet?
+
+No. Keep OpenCode servers on a trusted private network such as Tailscale. The bridge does not add transport security.
+
+### Can one client reach both local and remote machines?
+
+Yes. Each configured server points at a URL, so `127.0.0.1` and a private network address work the same way.
+
 ## Documentation
 
-- [Architecture](./docs/architecture.md)
-- [Configuration](./docs/configuration.md)
-- [MCP tools](./docs/tools.md)
-- [Deployment](./docs/deployment.md)
-- [Testing](./docs/testing.md)
-- [Evals](./docs/evals.md)
-- [Troubleshooting](./docs/troubleshooting.md)
-- [Versioning](./docs/versioning.md)
-- [Release](./doc/release.md)
-- [Examples](./examples/)
+- [Architecture](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/architecture.md)
+- [Configuration](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/configuration.md)
+- [MCP tools](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/tools.md)
+- [Deployment](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/deployment.md)
+- [Testing](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/testing.md)
+- [Evals](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/evals.md)
+- [Troubleshooting](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/troubleshooting.md)
+- [Versioning](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/versioning.md)
+- [Release](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/release.md)
+- [Examples](https://github.com/jacklaw1410/opencode-peer-mcp/tree/main/examples)
 
 ## Development
 
@@ -132,8 +154,8 @@ The pre-commit hook runs `bun fmt --staged`, `bun lint --staged --fix`, `bun che
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md).
+See [CONTRIBUTING.md](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/CONTRIBUTING.md).
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](./LICENSE).
+This project is licensed under the MIT License. See [LICENSE](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/LICENSE).

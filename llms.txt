@@ -1,0 +1,27 @@
+# opencode-peer-mcp
+
+> MCP server that lets one OpenCode agent read, search, compare, and prompt OpenCode sessions on other configured machines. Read tools are always safe; write tools sit behind an opt-in gate.
+
+Install: `npm install -g opencode-peer-mcp`, then register it as a local stdio MCP server.
+
+## Docs
+
+- [README](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/README.md): what it does, quickstart, tool overview, FAQ.
+- [Configuration](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/configuration.md): `servers.yaml` shape, auth modes, allowlists, environment variables.
+- [MCP tools](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/tools.md): every tool, its parameters, and return shape.
+- [Architecture](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/architecture.md): how the bridge maps MCP calls to the OpenCode HTTP API.
+- [Deployment](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/deployment.md): running across machines, private networking, MCP client setup.
+- [Troubleshooting](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/troubleshooting.md): common connection, auth, and timeout failures.
+- [Testing](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/testing.md): unit tests and integration tests against fixture OpenCode servers.
+- [Evals](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/evals.md): local LLM eval workflow for tool selection.
+- [Versioning](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/versioning.md): semantic versioning policy.
+- [Release](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/release.md): local release preparation with release-it.
+- [Glossary](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/GLOSSARY.md): project vocabulary.
+
+## Examples
+
+- [Examples](https://github.com/jacklaw1410/opencode-peer-mcp/tree/main/examples): client configuration samples.
+
+## Source
+
+- [Source code](https://github.com/jacklaw1410/opencode-peer-mcp/tree/main/src): TypeScript implementation.

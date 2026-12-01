@@ -2,6 +2,22 @@
   "name": "opencode-peer-mcp",
   "version": "0.1.0",
   "description": "MCP server bridging OpenCode sessions across configured servers",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "opencode",
+    "opencode-ai",
+    "ai-agent",
+    "coding-agent",
+    "remote-sessions",
+    "typescript",
+    "bun"
+  ],
+  "homepage": "https://github.com/jacklaw1410/opencode-peer-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/jacklaw1410/opencode-peer-mcp/issues"
+  },
   "type": "module",
   "main": "dist/index.js",
   "files": [
@@ -20,6 +36,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "prepublishOnly": "npm run build",
     "typecheck": "bun check && bun check -p tsconfig.tests.json",
     "lint": "bun lint",
     "format": "bun fmt",
