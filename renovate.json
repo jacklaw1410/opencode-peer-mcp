@@ -8,6 +8,7 @@
   ],
   "labels": ["dependencies"],
   "minimumReleaseAge": "3 days",
+  "pinDigests": false,
   "prConcurrentLimit": 5,
   "lockFileMaintenance": {
     "enabled": true,
@@ -17,8 +18,7 @@
     {
       "description": "Group GitHub Actions updates in one PR",
       "matchManagers": ["github-actions"],
-      "groupName": "github-actions",
-      "pinDigests": true
+      "groupName": "github-actions"
     },
     {
       "description": "Group Bun runtime type updates",
