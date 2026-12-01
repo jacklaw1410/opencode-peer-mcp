@@ -33,7 +33,7 @@ While the major version is `0`, anything may change and the public API is not st
 - A prerelease sorts before the matching final version and is not marked latest.
 - Mark old versions deprecated with `mcp-publisher status --status deprecated`. Use `--status deleted` only for a security or safety problem.
 
-The full procedure is in [registry.md](registry.md).
+The full procedure is in [mcp-registry.md](mcp-registry.md).
 
 ## Deprecations
 

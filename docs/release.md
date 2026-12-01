@@ -1,6 +1,6 @@
 # Release
 
-Releases are prepared locally with `release-it`, then published by a tag-triggered GitHub Actions workflow. After npm publishes, the same version is published to the [MCP Registry](https://modelcontextprotocol.io/registry). The full sequence is in [registry.md](registry.md).
+Releases are prepared locally with `release-it`, then published by a tag-triggered GitHub Actions workflow. After npm publishes, the same version is published to the [MCP Registry](https://modelcontextprotocol.io/registry). The full sequence is in [mcp-registry.md](mcp-registry.md).
 
 ## Prepare a release
 
@@ -46,7 +46,7 @@ Pushing a `v*` tag starts `.github/workflows/release.yml`:
 
 The registry stores metadata and points at the npm package. It does not host code. A release is not complete until the registry record exists for the npm version.
 
-After the tag workflow succeeds, follow [registry.md](registry.md):
+After the tag workflow succeeds, follow [mcp-registry.md](mcp-registry.md):
 
 1. Validate `server.json` with `mcp-publisher validate`.
 2. Authenticate with `mcp-publisher login github`.
@@ -55,7 +55,7 @@ After the tag workflow succeeds, follow [registry.md](registry.md):
 
 `server.json` at the repository root is the registry record. Its `name` must equal `mcpName` in `package.json`, and both version fields must match the npm release. `bun run release` keeps the version fields aligned through the `after:bump` hook. Do not publish registry metadata until npm serves the matching package version.
 
-Registry versions are immutable. Each publication needs a new version. For metadata-only changes, use a prerelease registry version and leave the npm package version unchanged. See [registry.md](registry.md#version-rules).
+Registry versions are immutable. Each publication needs a new version. For metadata-only changes, use a prerelease registry version and leave the npm package version unchanged. See [mcp-registry.md](mcp-registry.md#version-rules).
 
 ## Configuration
 
