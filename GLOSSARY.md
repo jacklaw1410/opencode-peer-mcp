@@ -36,6 +36,14 @@ A session explicitly permitted for write operations by config or tool argument. 
 
 Append-only local record of tool attempts, including denied writes.
 
+## MCP Registry
+
+The official metadata registry for publicly available MCP servers. It stores the `server.json` record and points clients at the npm package. It does not host the package.
+
+## Registry metadata
+
+The repository-root `server.json` file. Its `name` matches `mcpName` in `package.json`, and its version matches the npm release. Published versions are immutable.
+
 ## Read-only operation
 
 An operation that lists or reads session state without mutating the target server.

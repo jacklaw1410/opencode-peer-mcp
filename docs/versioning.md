@@ -10,8 +10,9 @@ The public API consists of:
 - YAML config schema and environment variable names.
 - Authentication and audit log record format.
 - The `dist/index.js` entry point and its stdio transport behavior.
+- The MCP Registry server name `io.github.jacklaw1410/opencode-peer-mcp` and its `stdio` npm package metadata.
 
-Internal modules under `src/` are not public API. Releases publish the npm package (`dist/`) and a GitHub Release with `dist/` assets. Build from source with `bun install && bun run build`.
+Internal modules under `src/` are not public API. Releases publish the npm package (`dist/`), a GitHub Release with `dist/` assets, and MCP Registry metadata. Build from source with `bun install && bun run build`.
 
 ## Version rules
 
@@ -22,6 +23,18 @@ Internal modules under `src/` are not public API. Releases publish the npm packa
 
 While the major version is `0`, anything may change and the public API is not stable. Version `1.0.0` declares the stable API.
 
+## MCP Registry versions
+
+`server.json` carries the same version as `package.json` for a normal release. `bun run release` keeps them aligned.
+
+- Each registry publication needs a version string that has never been published before.
+- Published registry metadata is immutable. Do not edit or reuse a published version.
+- For a metadata-only change, publish a prerelease registry version such as `0.1.0-1` and keep the npm package entry at the published `0.1.0`. Do not run a full npm release for a metadata-only change.
+- A prerelease sorts before the matching final version and is not marked latest.
+- Mark old versions deprecated with `mcp-publisher status --status deprecated`. Use `--status deleted` only for a security or safety problem.
+
+The full procedure is in [registry.md](registry.md).
+
 ## Deprecations
 
 When removing public API:
@@ -29,6 +42,8 @@ When removing public API:
 1. Update documentation to mark the feature deprecated.
 2. Release a `MINOR` version with the deprecation in place.
 3. Remove the feature only in a later `MAJOR` version (or any version while major is `0`).
+
+Deprecate the matching MCP Registry version with `mcp-publisher status`. Do not edit a published registry record.
 
 ## Changelog
 

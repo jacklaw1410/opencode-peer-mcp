@@ -13,6 +13,9 @@
   "npm": {
     "publish": false
   },
+  "hooks": {
+    "after:bump": "node scripts/sync-server-json-version.mjs"
+  },
   "github": {
     "release": false
   },

@@ -122,6 +122,7 @@ Denied and allowed writes go to `~/.opencode-peer-mcp/audit.log`. Override the p
 - [Troubleshooting](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/troubleshooting.md)
 - [Versioning](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/versioning.md)
 - [Release](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/release.md)
+- [MCP Registry](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/registry.md)
 - [Examples](https://github.com/jacklaw1410/opencode-peer-mcp/tree/main/examples)
 
 ## Development
