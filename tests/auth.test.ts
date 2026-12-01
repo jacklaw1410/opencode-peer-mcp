@@ -8,7 +8,6 @@ import type { ServerConfig } from '../src/types.js';
 
 afterEach(() => {
   delete process.env.TEST_PASSWORD;
-  delete process.env.TEST_TOKEN;
 });
 
 describe('resolveAuth', () => {
@@ -25,17 +24,6 @@ describe('resolveAuth', () => {
       username: OPENCODE_USERNAME,
       password: 'secret',
     });
-  });
-
-  it('resolves bearer auth from env', () => {
-    process.env.TEST_TOKEN = 'token';
-    const server: ServerConfig = {
-      id: 'remote',
-      url: 'http://example.test',
-      token_env: 'TEST_TOKEN',
-      auth: 'bearer',
-    };
-    expect(resolveAuth(server)).toEqual({ auth: 'bearer', token: 'token' });
   });
 
   it('resolves explicit none', () => {

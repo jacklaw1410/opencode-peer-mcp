@@ -1,10 +1,34 @@
 # Configuration
 
+## Zero-config local discovery
+
+A config file is optional. When `servers.yaml` does not exist, the bridge discovers the OpenCode server running on this machine and exposes it as `local`. Listing servers, reading sessions, searching, comparing, and the gated write tools all work without a config file.
+
+Discovery reads OpenCode's local service registration:
+
+- `$XDG_STATE_HOME/opencode/service.json`, or
+- `~/.local/state/opencode/service.json` when `XDG_STATE_HOME` is unset.
+
+The registration contains the server URL and, when the server has a password, its Basic auth password. The bridge probes the server before use. If no healthy local server is found, startup logs an actionable warning and starts with no servers; it does not fail. The password is never logged and never returned by a tool.
+
+The implicit server has an empty write allowlist. Use `allowed: true` on a write call, or create a config file with an allowlist, to permit writes.
+
+### Manual local server
+
+For a server started by hand with `opencode serve`, set:
+
+| Variable                           | Purpose                                              |
+| ---------------------------------- | ---------------------------------------------------- |
+| `OPENCODE_PEER_MCP_LOCAL_URL`      | Base URL of the local server.                        |
+| `OPENCODE_PEER_MCP_LOCAL_PASSWORD` | Optional Basic auth password. Omit for `auth: none`. |
+
+These overrides take precedence over the service registration. The same probe runs before the server is used.
+
 ## Config file
 
-The bridge reads a YAML file. Default path: `~/.config/opencode-peer-mcp/servers.yaml`, derived from `$HOME`. If `HOME` is unset, the path becomes `/.config/opencode-peer-mcp/servers.yaml`. Override with `OPENCODE_PEER_MCP_CONFIG`.
+Create a YAML file to add machines or to control allowlists. Default path: `~/.config/opencode-peer-mcp/servers.yaml`, derived from `$HOME`. If `HOME` is unset, the path becomes `/.config/opencode-peer-mcp/servers.yaml`. Override with `OPENCODE_PEER_MCP_CONFIG`.
 
-If the file does not exist, the bridge starts with no servers and logs a warning to stderr. Duplicate server ids are rejected.
+When a config file exists, discovery does not run. Only the servers in the file are available, even when the file declares no servers. Duplicate server ids are rejected.
 
 ## Server fields
 
@@ -13,9 +37,8 @@ If the file does not exist, the bridge starts with no servers and logs a warning
 | `id`           | yes      | Stable server identifier used by tools.                                                               |
 | `description`  | no       | What the server is best used for. Agents use it to choose a server.                                   |
 | `url`          | yes      | Base URL of the OpenCode server.                                                                      |
-| `password_env` | no       | Environment variable holding the Basic auth password.                                                 |
-| `token_env`    | no       | Environment variable holding the Bearer token.                                                        |
-| `auth`         | yes      | Explicit mode: `basic`, `bearer`, or `none`.                                                          |
+| `password_env` | no       | Environment variable holding the Basic auth password. Required when `auth` is `basic`.                |
+| `auth`         | yes      | Authentication mode: `basic` or `none`.                                                               |
 | `timeout_ms`   | no       | Per-request timeout; defaults to `15000`.                                                             |
 | `allowlist`    | no       | Session ids allowed for writes; `*` allows all sessions and create. `create` allows session creation. |
 
@@ -32,28 +55,38 @@ servers:
       - '*'
   - id: remote_1
     description: Data analysis, reporting, and dashboards
-    url: http://127.0.0.2:49374
-    token_env: OPENCODE_REMOTE_TOKEN
-    auth: bearer
-  - id: remote_2
-    url: http://127.0.0.3:49374
+    url: http://100.64.0.12:49374
     password_env: OPENCODE_REMOTE_PASSWORD
     auth: basic
 ```
 
 ## Authentication
 
-`auth` is required on every server entry. `basic` requires `password_env`; `bearer` requires `token_env`; `none` ignores both. `none` is typically used when adding the local OpenCode server as a target, since a local server needs no credentials. Basic auth uses the fixed username `opencode`; the config schema does not expose a username field.
+`auth` is required on every server entry. `basic` requires `password_env` and uses the fixed username `opencode`; the config schema does not expose a username field. `none` sends no credentials and is typical for a local OpenCode server.
 
-Secrets are read from the environment at startup. A missing referenced variable aborts startup for all servers. A server entry without `auth` is rejected.
+OpenCode implements HTTP Basic auth only. The config schema accepts only `basic` and `none`. `auth: bearer` and `token_env` are rejected with a validation error.
+
+Secrets are read from the environment at startup. A missing referenced variable aborts startup for all configured servers.
+
+## Choosing a server
+
+Server-addressed tools accept an optional `server` argument:
+
+- With exactly one available server, omit it. The bridge uses that server.
+- With multiple servers, pass the server id. Omission returns an error listing the available ids.
+- An explicit `server` value behaves as before.
+
+`sessions_search` accepts an optional `servers` array and searches every available server when omitted.
 
 ## Environment variables
 
-| Variable                          | Purpose                                                       |
-| --------------------------------- | ------------------------------------------------------------- |
-| `OPENCODE_PEER_MCP_CONFIG`        | Config file path.                                             |
-| `OPENCODE_PEER_MCP_WRITE_ENABLED` | Set to the exact lowercase string `true` to enable writes.    |
-| `OPENCODE_PEER_MCP_AUDIT_LOG`     | Audit log path; defaults to `~/.opencode-peer-mcp/audit.log`. |
+| Variable                           | Purpose                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| `OPENCODE_PEER_MCP_CONFIG`         | Config file path.                                                        |
+| `OPENCODE_PEER_MCP_LOCAL_URL`      | Local server URL override. Takes precedence over registration discovery. |
+| `OPENCODE_PEER_MCP_LOCAL_PASSWORD` | Local server Basic auth password override.                               |
+| `OPENCODE_PEER_MCP_WRITE_ENABLED`  | Set to the exact lowercase string `true` to enable writes.               |
+| `OPENCODE_PEER_MCP_AUDIT_LOG`      | Audit log path; defaults to `~/.opencode-peer-mcp/audit.log`.            |
 
 ## Write access
 

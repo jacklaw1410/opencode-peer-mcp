@@ -1,0 +1,8 @@
+{
+  "mcp": {
+    "opencode-peer": {
+      "type": "local",
+      "command": ["opencode-peer-mcp"]
+    }
+  }
+}

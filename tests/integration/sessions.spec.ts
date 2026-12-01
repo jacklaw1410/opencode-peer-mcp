@@ -42,6 +42,14 @@ test('sessions_search spans both servers', async () => {
   expect(toolText(result)).toContain('beta');
 });
 
+test('omitting the server fails clearly when multiple servers are available', async () => {
+  const result = await callTool(client, 'sessions_list', {});
+  expect(result.isError).toBe(true);
+  expect(toolText(result)).toMatch(
+    /Multiple servers are available: alpha, beta, write\. Pass the "server" argument to choose one\./,
+  );
+});
+
 test('sessions_compare returns both sessions', async () => {
   const result = await callTool(client, 'sessions_compare', {
     server_a: 'alpha',

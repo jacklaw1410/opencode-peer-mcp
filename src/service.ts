@@ -86,7 +86,7 @@ export class PeerService {
     return this.options.servers.map((server) => this.serverSummary(server));
   }
 
-  getServer(id: string): ServerSummary {
+  getServer(id?: string): ServerSummary {
     return this.serverSummary(this.resolveServer(id));
   }
 
@@ -103,10 +103,26 @@ export class PeerService {
     };
   }
 
-  private resolveServer(id: string): ResolvedServer {
-    const server = this.options.servers.find((item) => item.id === id);
-    if (!server) throw new Error(`Unknown server: ${id}`);
-    return server;
+  private resolveServer(
+    id: string | undefined,
+    argName = 'server',
+  ): ResolvedServer {
+    if (id !== undefined) {
+      const server = this.options.servers.find((item) => item.id === id);
+      if (!server) throw new Error(`Unknown server: ${id}`);
+      return server;
+    }
+    const available = this.options.servers;
+    if (available.length === 0) {
+      throw new Error(
+        'No servers are available. Start OpenCode with `opencode serve --service`, set OPENCODE_PEER_MCP_LOCAL_URL, or create a config file.',
+      );
+    }
+    if (available.length === 1) return available[0]!;
+    const ids = available.map((server) => server.id).join(', ');
+    throw new Error(
+      `Multiple servers are available: ${ids}. Pass the "${argName}" argument to choose one.`,
+    );
   }
 
   private async parsed<T>(
@@ -121,7 +137,7 @@ export class PeerService {
   }
 
   async listSessions(
-    serverId: string,
+    serverId: string | undefined,
     params: SessionListOptions = {},
   ): Promise<SessionListResponse> {
     const server = this.resolveServer(serverId);
@@ -143,7 +159,7 @@ export class PeerService {
   }
 
   async getSession(
-    serverId: string,
+    serverId: string | undefined,
     sessionId: string,
   ): Promise<SessionResponse> {
     const server = this.resolveServer(serverId);
@@ -155,7 +171,7 @@ export class PeerService {
   }
 
   async schedulePrompt(
-    serverId: string,
+    serverId: string | undefined,
     sessionId: string,
     prompt: string,
     delay: string,
@@ -173,7 +189,7 @@ export class PeerService {
     });
     if (!gate.allowed) {
       await this.log(
-        serverId,
+        server.id,
         sessionId,
         'session_schedule',
         gate.decision,
@@ -197,7 +213,7 @@ export class PeerService {
           },
         );
         await this.log(
-          serverId,
+          server.id,
           sessionId,
           'session_schedule',
           gate.decision,
@@ -206,7 +222,7 @@ export class PeerService {
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
         await this.log(
-          serverId,
+          server.id,
           sessionId,
           'session_schedule',
           gate.decision,
@@ -216,7 +232,7 @@ export class PeerService {
     }, fireIn);
 
     await this.log(
-      serverId,
+      server.id,
       sessionId,
       'session_schedule',
       gate.decision,
@@ -226,7 +242,7 @@ export class PeerService {
   }
 
   async getSessionStatus(
-    serverId: string,
+    serverId: string | undefined,
     sessionId: string,
   ): Promise<{ status: 'busy' | 'idle'; session: SessionResponse }> {
     const session = await this.getSession(serverId, sessionId);
@@ -237,7 +253,7 @@ export class PeerService {
   }
 
   async getSessionMessages(
-    serverId: string,
+    serverId: string | undefined,
     sessionId: string,
     params: SessionMessageOptions = {},
   ): Promise<MessageListResponse> {
@@ -256,7 +272,7 @@ export class PeerService {
   }
 
   async getSessionDiff(
-    serverId: string,
+    serverId: string | undefined,
     sessionId: string,
     params: SessionDiffOptions = {},
   ): Promise<DiffListResponse> {
@@ -280,7 +296,7 @@ export class PeerService {
   ): Promise<Array<{ server: string; session: Session }>> {
     const targets =
       serverIds && serverIds.length > 0
-        ? serverIds.map((id) => this.resolveServer(id))
+        ? serverIds.map((id) => this.resolveServer(id, 'servers'))
         : this.options.servers;
     const perServerLimit = Math.min(Math.max(limit, 1), 50);
     const results = await Promise.all(
@@ -303,26 +319,28 @@ export class PeerService {
   }
 
   async compareSessions(
-    serverA: string,
+    serverA: string | undefined,
     sessionA: string,
-    serverB: string,
+    serverB: string | undefined,
     sessionB: string,
   ): Promise<{
     a: { server: string; session: SessionResponse };
     b: { server: string; session: SessionResponse };
   }> {
+    const aServer = this.resolveServer(serverA, 'server_a');
+    const bServer = this.resolveServer(serverB, 'server_b');
     const [a, b] = await Promise.all([
-      this.getSession(serverA, sessionA),
-      this.getSession(serverB, sessionB),
+      this.getSession(aServer.id, sessionA),
+      this.getSession(bServer.id, sessionB),
     ]);
     return {
-      a: { server: serverA, session: a },
-      b: { server: serverB, session: b },
+      a: { server: aServer.id, session: a },
+      b: { server: bServer.id, session: b },
     };
   }
 
   async createSession(
-    serverId: string,
+    serverId: string | undefined,
     params: Record<string, unknown>,
     options: WriteOptions = {},
   ): Promise<SessionResponse> {
@@ -338,7 +356,7 @@ export class PeerService {
     });
     if (!gate.allowed) {
       await this.log(
-        serverId,
+        server.id,
         '__create__',
         'session_create',
         gate.decision,
@@ -360,7 +378,7 @@ export class PeerService {
     } catch (error) {
       const result = `error: ${error instanceof Error ? error.message : String(error)}`;
       await this.log(
-        serverId,
+        server.id,
         '__create__',
         'session_create',
         gate.decision,
@@ -369,7 +387,7 @@ export class PeerService {
       throw error;
     }
     await this.log(
-      serverId,
+      server.id,
       response.data.id ?? '__create__',
       'session_create',
       gate.decision,
@@ -379,7 +397,7 @@ export class PeerService {
   }
 
   async promptSession(
-    serverId: string,
+    serverId: string | undefined,
     sessionId: string,
     prompt: string,
     options: WriteOptions = {},
@@ -424,7 +442,7 @@ export class PeerService {
             (m) => m.type === 'assistant',
           );
           await this.log(
-            serverId,
+            server.id,
             sessionId,
             'session_prompt',
             gate.decision,
@@ -439,7 +457,7 @@ export class PeerService {
         }
 
         await this.log(
-          serverId,
+          server.id,
           sessionId,
           'session_prompt',
           gate.decision,
@@ -449,7 +467,7 @@ export class PeerService {
       } catch (error) {
         result = `error: ${error instanceof Error ? error.message : String(error)}`;
         await this.log(
-          serverId,
+          server.id,
           sessionId,
           'session_prompt',
           gate.decision,
@@ -459,7 +477,7 @@ export class PeerService {
       }
     }
     await this.log(
-      serverId,
+      server.id,
       sessionId,
       'session_prompt',
       gate.decision,
@@ -469,7 +487,7 @@ export class PeerService {
   }
 
   async interruptSession(
-    serverId: string,
+    serverId: string | undefined,
     sessionId: string,
     options: WriteOptions = {},
   ): Promise<ActionResponse> {
@@ -494,7 +512,7 @@ export class PeerService {
         );
         result = 'success';
         await this.log(
-          serverId,
+          server.id,
           sessionId,
           'session_interrupt',
           gate.decision,
@@ -504,7 +522,7 @@ export class PeerService {
       } catch (error) {
         result = `error: ${error instanceof Error ? error.message : String(error)}`;
         await this.log(
-          serverId,
+          server.id,
           sessionId,
           'session_interrupt',
           gate.decision,
@@ -514,7 +532,7 @@ export class PeerService {
       }
     }
     await this.log(
-      serverId,
+      server.id,
       sessionId,
       'session_interrupt',
       gate.decision,
