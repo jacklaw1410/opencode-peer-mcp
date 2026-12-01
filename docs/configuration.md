@@ -45,7 +45,7 @@ servers:
       - '*'
   - id: remote_1
     description: Data analysis, reporting, and dashboards
-    url: http://100.64.0.12:49374
+    url: http://127.0.0.2:49374
     password_env: OPENCODE_REMOTE_PASSWORD
 ```
 
