@@ -20,10 +20,10 @@ export async function fetchNpmRelease({
   packageName,
   version,
   mcpName,
-  registry = NPM_REGISTRY,
+  npmRegistry = NPM_REGISTRY,
   fetchImpl = fetch,
 }) {
-  const url = `${registry.replace(/\/$/, '')}/${encodeURIComponent(packageName)}/${encodeURIComponent(version)}`;
+  const url = `${npmRegistry.replace(/\/$/, '')}/${encodeURIComponent(packageName)}/${encodeURIComponent(version)}`;
   const response = await fetchImpl(url);
   if (response.status === 404) {
     return { state: 'missing' };
@@ -64,7 +64,7 @@ export async function waitForNpmRelease({
   packageName,
   version,
   mcpName,
-  registry = NPM_REGISTRY,
+  npmRegistry = NPM_REGISTRY,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   intervalMs = DEFAULT_INTERVAL_MS,
   fetchImpl = fetch,
@@ -78,7 +78,7 @@ export async function waitForNpmRelease({
       packageName,
       version,
       mcpName,
-      registry,
+      npmRegistry,
       fetchImpl,
     });
     if (result.state === 'match') {
@@ -126,7 +126,7 @@ function parseArgs(argv) {
     if (flag === '--package') options.packageName = value;
     else if (flag === '--version') options.version = value;
     else if (flag === '--mcp-name') options.mcpName = value;
-    else if (flag === '--registry') options.registry = value;
+    else if (flag === '--npm-registry') options.npmRegistry = value;
     else if (flag === '--timeout-ms') options.timeoutMs = Number(value);
     else if (flag === '--interval-ms') options.intervalMs = Number(value);
     else throw new Error(`Unknown option ${flag}`);
@@ -150,7 +150,7 @@ async function main() {
     packageName: args.packageName ?? pkg.name,
     version: args.version ?? pkg.version,
     mcpName: args.mcpName ?? pkg.mcpName,
-    registry: args.registry ?? NPM_REGISTRY,
+    npmRegistry: args.npmRegistry ?? NPM_REGISTRY,
   };
 
   if (args.command === 'status') {

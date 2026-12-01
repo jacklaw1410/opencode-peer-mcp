@@ -79,17 +79,17 @@ jobs:
           rm -f "$archive" "$archive.sigstore.json"
       - name: Wait for npm package
         run: node scripts/npm-release.mjs wait --timeout-ms 900000
-      - name: Check registry release
-        id: registry
-        run: node scripts/registry-release.mjs status
-      - name: Validate registry metadata
-        if: steps.registry.outputs.state == 'missing'
+      - name: Check MCP Registry release
+        id: mcp_registry
+        run: node scripts/mcp-registry-release.mjs status
+      - name: Validate MCP Registry metadata
+        if: steps.mcp_registry.outputs.state == 'missing'
         run: ./mcp-publisher validate server.json
       - name: Authenticate to MCP Registry
-        if: steps.registry.outputs.state == 'missing'
+        if: steps.mcp_registry.outputs.state == 'missing'
         run: ./mcp-publisher login github-oidc
       - name: Publish server to MCP Registry
-        if: steps.registry.outputs.state == 'missing'
+        if: steps.mcp_registry.outputs.state == 'missing'
         run: ./mcp-publisher publish
-      - name: Verify registry release
-        run: node scripts/registry-release.mjs wait --timeout-ms 120000
+      - name: Verify MCP Registry release
+        run: node scripts/mcp-registry-release.mjs wait --timeout-ms 120000

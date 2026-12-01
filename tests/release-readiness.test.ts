@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { fetchNpmRelease, waitForNpmRelease } from '../scripts/npm-release.mjs';
 import {
-  checkRegistryRelease,
-  diffRegistryRecords,
-  fetchRegistryRelease,
-  waitForRegistryRelease,
-} from '../scripts/registry-release.mjs';
+  checkMcpRegistryRelease,
+  diffMcpRegistryRecords,
+  fetchMcpRegistryRelease,
+  waitForMcpRegistryRelease,
+} from '../scripts/mcp-registry-release.mjs';
 
 const packageName = 'opencode-peer-mcp';
 const version = '1.2.3';
@@ -157,7 +157,7 @@ function localRecord() {
   };
 }
 
-function registryResponse(server: unknown, status = 'active') {
+function mcpRegistryResponse(server: unknown, status = 'active') {
   return response({
     server,
     _meta: { 'io.modelcontextprotocol.registry/official': { status } },
@@ -166,7 +166,7 @@ function registryResponse(server: unknown, status = 'active') {
 
 describe('MCP Registry release state', () => {
   test('reports a missing version', async () => {
-    const result = await fetchRegistryRelease({
+    const result = await fetchMcpRegistryRelease({
       name: mcpName,
       version,
       fetchImpl: sequenceFetch(response({ error: 'Not found' }, 404)),
@@ -176,11 +176,11 @@ describe('MCP Registry release state', () => {
   });
 
   test('matches an active record with identical metadata', async () => {
-    const result = await checkRegistryRelease({
+    const result = await checkMcpRegistryRelease({
       local: localRecord(),
       name: mcpName,
       version,
-      fetchImpl: sequenceFetch(registryResponse(localRecord())),
+      fetchImpl: sequenceFetch(mcpRegistryResponse(localRecord())),
     });
 
     expect(result.state).toBe('active');
@@ -189,11 +189,11 @@ describe('MCP Registry release state', () => {
   test('reports a metadata mismatch for an active record', async () => {
     const remote = localRecord();
     remote.packages[0].identifier = 'other-package';
-    const result = await checkRegistryRelease({
+    const result = await checkMcpRegistryRelease({
       local: localRecord(),
       name: mcpName,
       version,
-      fetchImpl: sequenceFetch(registryResponse(remote)),
+      fetchImpl: sequenceFetch(mcpRegistryResponse(remote)),
     });
 
     expect(result.state).toBe('mismatch');
@@ -203,26 +203,28 @@ describe('MCP Registry release state', () => {
   });
 
   test('reports an inactive record', async () => {
-    const result = await checkRegistryRelease({
+    const result = await checkMcpRegistryRelease({
       local: localRecord(),
       name: mcpName,
       version,
-      fetchImpl: sequenceFetch(registryResponse(localRecord(), 'deprecated')),
+      fetchImpl: sequenceFetch(
+        mcpRegistryResponse(localRecord(), 'deprecated'),
+      ),
     });
 
     expect(result.state).toBe('inactive');
     expect(result.status).toBe('deprecated');
   });
 
-  test('waits for an active registry record', async () => {
+  test('waits for an active MCP Registry record', async () => {
     let clock = 0;
-    const result = await waitForRegistryRelease({
+    const result = await waitForMcpRegistryRelease({
       local: localRecord(),
       name: mcpName,
       version,
       fetchImpl: sequenceFetch(
         response({}, 404),
-        registryResponse(localRecord()),
+        mcpRegistryResponse(localRecord()),
       ),
       now: () => clock,
       sleep: async (ms) => {
@@ -237,11 +239,11 @@ describe('MCP Registry release state', () => {
   });
 
   test('rejects an inactive record instead of republishing', async () => {
-    const promise = waitForRegistryRelease({
+    const promise = waitForMcpRegistryRelease({
       local: localRecord(),
       name: mcpName,
       version,
-      fetchImpl: sequenceFetch(registryResponse(localRecord(), 'deleted')),
+      fetchImpl: sequenceFetch(mcpRegistryResponse(localRecord(), 'deleted')),
       log: () => {},
     });
 
@@ -249,8 +251,8 @@ describe('MCP Registry release state', () => {
     await expect(promise).rejects.toThrow('Publish a new version');
   });
 
-  test('ignores fields that are not part of the registry identity', () => {
-    const differences = diffRegistryRecords(localRecord(), {
+  test('ignores fields that are not part of the MCP Registry identity', () => {
+    const differences = diffMcpRegistryRecords(localRecord(), {
       ...localRecord(),
       $schema: 'https://example.com/schema.json',
     });

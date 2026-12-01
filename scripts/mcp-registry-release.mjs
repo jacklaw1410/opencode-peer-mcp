@@ -17,7 +17,7 @@ export function formatDuration(ms) {
   return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
 }
 
-export function diffRegistryRecords(local, remote) {
+export function diffMcpRegistryRecords(local, remote) {
   const differences = [];
   const compare = (label, expected, actual) => {
     if (JSON.stringify(expected) !== JSON.stringify(actual)) {
@@ -76,13 +76,13 @@ export function diffRegistryRecords(local, remote) {
   return differences;
 }
 
-export async function fetchRegistryRelease({
+export async function fetchMcpRegistryRelease({
   name,
   version,
-  registry = MCP_REGISTRY,
+  mcpRegistry = MCP_REGISTRY,
   fetchImpl = fetch,
 }) {
-  const base = registry.replace(/\/$/, '');
+  const base = mcpRegistry.replace(/\/$/, '');
   const url = `${base}/v0.1/servers/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`;
   const response = await fetchImpl(url);
   if (response.status === 404) {
@@ -104,24 +104,24 @@ export async function fetchRegistryRelease({
   return { state: 'active', status, server };
 }
 
-export async function checkRegistryRelease({
+export async function checkMcpRegistryRelease({
   local,
   name,
   version,
-  registry = MCP_REGISTRY,
+  mcpRegistry = MCP_REGISTRY,
   fetchImpl = fetch,
 }) {
-  const remote = await fetchRegistryRelease({
+  const remote = await fetchMcpRegistryRelease({
     name,
     version,
-    registry,
+    mcpRegistry,
     fetchImpl,
   });
   if (remote.state !== 'active') {
     return remote;
   }
 
-  const differences = diffRegistryRecords(local, remote.server);
+  const differences = diffMcpRegistryRecords(local, remote.server);
   if (differences.length > 0) {
     return {
       state: 'mismatch',
@@ -134,11 +134,11 @@ export async function checkRegistryRelease({
   return remote;
 }
 
-export async function waitForRegistryRelease({
+export async function waitForMcpRegistryRelease({
   local,
   name,
   version,
-  registry = MCP_REGISTRY,
+  mcpRegistry = MCP_REGISTRY,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   intervalMs = DEFAULT_INTERVAL_MS,
   fetchImpl = fetch,
@@ -148,21 +148,21 @@ export async function waitForRegistryRelease({
 }) {
   const startedAt = now();
   for (let attempt = 1; ; attempt += 1) {
-    const result = await checkRegistryRelease({
+    const result = await checkMcpRegistryRelease({
       local,
       name,
       version,
-      registry,
+      mcpRegistry,
       fetchImpl,
     });
     if (result.state === 'active') {
       log(
-        `registry attempt ${attempt}: ${name}@${version} is active and matches server.json`,
+        `MCP Registry attempt ${attempt}: ${name}@${version} is active and matches server.json`,
       );
       return result;
     }
     if (result.state === 'mismatch' || result.state === 'inactive') {
-      throw registryStateError(name, version, result);
+      throw mcpRegistryStateError(name, version, result);
     }
 
     const elapsed = now() - startedAt;
@@ -175,14 +175,14 @@ export async function waitForRegistryRelease({
 
     const delay = Math.min(intervalMs, timeoutMs - elapsed);
     log(
-      `registry attempt ${attempt}: ${name}@${version} is not active yet ` +
+      `MCP Registry attempt ${attempt}: ${name}@${version} is not active yet ` +
         `(waited ${formatDuration(elapsed)}); retrying in ${formatDuration(delay)}`,
     );
     await sleep(delay);
   }
 }
 
-function registryStateError(name, version, result) {
+function mcpRegistryStateError(name, version, result) {
   if (result.state === 'inactive') {
     return new Error(
       `MCP Registry record ${name}@${version} has status ${result.status ?? 'unknown'}; ` +
@@ -211,7 +211,7 @@ function parseArgs(argv) {
     if (value === undefined) {
       throw new Error(`Missing value for ${flag}`);
     }
-    if (flag === '--registry') options.registry = value;
+    if (flag === '--mcp-registry') options.mcpRegistry = value;
     else if (flag === '--timeout-ms') options.timeoutMs = Number(value);
     else if (flag === '--interval-ms') options.intervalMs = Number(value);
     else throw new Error(`Unknown option ${flag}`);
@@ -235,13 +235,13 @@ async function main() {
     local,
     name: local.name,
     version: local.version,
-    registry: args.registry ?? MCP_REGISTRY,
+    mcpRegistry: args.mcpRegistry ?? MCP_REGISTRY,
   };
 
   if (args.command === 'status') {
-    const result = await checkRegistryRelease(options);
+    const result = await checkMcpRegistryRelease(options);
     if (result.state === 'mismatch' || result.state === 'inactive') {
-      throw registryStateError(options.name, options.version, result);
+      throw mcpRegistryStateError(options.name, options.version, result);
     }
     await setOutput('state', result.state);
     console.log(
@@ -255,7 +255,7 @@ async function main() {
   }
 
   if (args.command === 'wait') {
-    const result = await waitForRegistryRelease({
+    const result = await waitForMcpRegistryRelease({
       ...options,
       timeoutMs: args.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       intervalMs: args.intervalMs ?? DEFAULT_INTERVAL_MS,
