@@ -25,11 +25,11 @@ While the major version is `0`, anything may change and the public API is not st
 
 ## MCP Registry versions
 
-`server.json` carries the same version as `package.json` for a normal release. `bun run release` keeps them aligned, and the tag workflow publishes the registry record.
+`server.json` carries the same version as `package.json` for a normal release. `bun run release` keeps them aligned, and the tag workflow publishes the MCP Registry record. A manual workflow dispatch can publish the same tag again without republishing npm.
 
-- Each registry publication needs a version string that has never been published before.
-- Published registry metadata is immutable. Do not edit or reuse a published version.
-- For a metadata-only change, publish a prerelease registry version such as `0.1.0-1` and keep the npm package entry at the published `0.1.0`. Do not run a full npm release for a metadata-only change.
+- Each MCP Registry publication needs a version string that has never been published before.
+- Published MCP Registry metadata is immutable. Do not edit or reuse a published version.
+- For a metadata-only change, publish a prerelease MCP Registry version such as `0.1.0-1` and keep the npm package entry at the published `0.1.0`. Do not run a full npm release for a metadata-only change.
 - A prerelease sorts before the matching final version and is not marked latest.
 - Mark old versions deprecated with `mcp-publisher status --status deprecated`. Use `--status deleted` only for a security or safety problem.
 
@@ -43,7 +43,7 @@ When removing public API:
 2. Release a `MINOR` version with the deprecation in place.
 3. Remove the feature only in a later `MAJOR` version (or any version while major is `0`).
 
-Deprecate the matching MCP Registry version with `mcp-publisher status`. Do not edit a published registry record.
+Deprecate the matching MCP Registry version with `mcp-publisher status`. Do not edit a published MCP Registry record.
 
 ## Changelog
 

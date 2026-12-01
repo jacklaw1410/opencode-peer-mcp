@@ -1,8 +1,8 @@
 # MCP Registry
 
-Publishes npm package metadata to the [MCP Registry](https://modelcontextprotocol.io/registry). The registry stores metadata and points clients at the npm package. It does not host code.
+Publishes npm package metadata to the [MCP Registry](https://modelcontextprotocol.io/registry). The MCP Registry stores metadata and points clients at the npm package. It does not host code.
 
-`.github/workflows/release.yml` publishes the registry record on each `v*` tag. Use this guide to verify the release, recover a failed publish, or publish a metadata-only update. The release order is version bump, npm publish, registry publish, verification.
+`.github/workflows/release.yml` publishes the MCP Registry record on each `v*` tag through `.github/workflows/mcp-registry.yml`. The same workflow runs manually with a release tag. Use this guide to verify the release, recover a failed publish, or publish a metadata-only update. The release order is version bump, npm publish, MCP Registry publish, verification.
 
 ## Setup
 
@@ -78,21 +78,31 @@ gh run watch
 npm view "opencode-peer-mcp@<version>" version mcpName --json
 ```
 
-Both values must match `server.json`.
+Both values must match `server.json`. The npm publish step skips a version that is already published, and the GitHub release step reuses an existing release for the tag.
 
 ### 3. Registry publish
 
-The `mcp-registry` job publishes registry metadata after the GitHub Release. It uses GitHub OIDC and needs no secret. The job:
+The `mcp-registry` job calls `.github/workflows/mcp-registry.yml`. The reusable workflow uses GitHub OIDC and needs no secret. It:
 
-1. Verifies and installs the pinned `mcp-publisher` release.
-2. Waits for the npm version.
-3. Validates `server.json`.
-4. Authenticates with `mcp-publisher login github-oidc`.
-5. Publishes with `mcp-publisher publish`.
+1. Validates the tag, version, annotated tag, and `main` ancestry.
+2. Verifies and installs the pinned `mcp-publisher` release.
+3. Polls npm for up to 15 minutes until both the version and `mcpName` are available.
+4. Skips the publish when the MCP Registry record is already active and matches `server.json`.
+5. Validates `server.json`, authenticates with `mcp-publisher login github-oidc`, and publishes when the version is missing.
+6. Waits for the active MCP Registry record and checks it against `server.json`.
 
-The registry reads `mcpName` from the published npm package. A missing or stale npm version fails this step. Rerun the failed job after npm is available, or use the manual procedure below.
+The MCP Registry reads `mcpName` from the published npm package. A missing npm version fails after 15 minutes with the package, version, and elapsed wait. A mismatched npm version fails immediately.
 
-### 4. Verify through the registry API
+Run the workflow manually to recover a failed MCP Registry publish without republishing npm or recreating the GitHub release:
+
+```bash
+gh workflow run mcp-registry.yml -f tag=v<version>
+gh run watch
+```
+
+Matching identifiers with different metadata fail the workflow. Published MCP Registry versions are immutable, so publish the corrected metadata under a new version.
+
+### 4. Verify through the MCP Registry API
 
 ```bash
 curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.jacklaw1410%2Fopencode-peer-mcp" \
@@ -106,9 +116,15 @@ curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.githu
 
 Check the exact name, released version, `active` status, npm package version, and `stdio` transport. Wait and retry if the entry is missing.
 
-## Manual registry publish
+## Manual MCP Registry publish
 
-Use this after a failed workflow publish or for a metadata-only change. Confirm npm serves the matching package version first.
+Use the workflow dispatch first. It runs the same checks as a tag release, skips a publish when the MCP Registry record is already active, and needs no local publisher install.
+
+```bash
+gh workflow run mcp-registry.yml -f tag=v<version>
+```
+
+Use a local publish only when GitHub Actions is unavailable or for a metadata-only change. Confirm npm serves the matching package version first.
 
 ```bash
 mcp-publisher validate server.json
@@ -118,9 +134,9 @@ mcp-publisher publish
 
 ## Version rules
 
-- Each registry publication needs a version that has never been published before.
+- Each MCP Registry publication needs a version that has never been published before.
 - Published metadata is immutable. Do not edit or reuse a published version.
-- For a metadata-only change, use a prerelease registry version. For example, keep `packages[0].version` at `0.1.0` and set the top-level version to `0.1.0-1`. Use the manual procedure above instead of a full npm release.
+- For a metadata-only change, use a prerelease MCP Registry version. For example, keep `packages[0].version` at `0.1.0` and set the top-level version to `0.1.0-1`. Use the manual procedure above instead of a full npm release.
 - A prerelease sorts before the matching final version and is not marked latest.
 - Deprecate old versions instead of editing them:
 
@@ -130,15 +146,17 @@ mcp-publisher publish
     io.github.jacklaw1410/opencode-peer-mcp <old-version>
   ```
 
-- Use `--status deleted` only for a security or safety problem. The record stays in the registry with the new status.
+- Use `--status deleted` only for a security or safety problem. The record stays in the MCP Registry with the new status.
 
 ## Troubleshooting
 
-| Symptom                                             | Cause                                                              | Fix                                                                             |
-| --------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `Registry validation failed for package`            | npm does not serve `mcpName`, or the version is not published yet. | Wait for npm. Confirm with `npm view`, then publish again.                      |
-| `You do not have permission to publish this server` | The GitHub account does not own `io.github.jacklaw1410`.           | Log in with the correct account.                                                |
-| `Invalid or expired Registry JWT token`             | The login session expired.                                         | Run `mcp-publisher login github` again.                                         |
-| npm workflow fails before publish                   | Tests, tag, or version validation failed.                          | Fix the cause and release a new version. Do not move the tag.                   |
-| `mcp-registry` job fails                            | npm propagation, OIDC, or package ownership check failed.          | Confirm with `npm view`, check the log, then rerun the job or publish manually. |
-| Registry lists an old version                       | The query matched an earlier record, or the new publish failed.    | Query by exact name and inspect the version and package entries.                |
+| Symptom                                                | Cause                                                                   | Fix                                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `Registry validation failed for package`               | npm does not serve `mcpName`, or the version is not published yet.      | Wait for npm. Confirm with `npm view`, then rerun the MCP Registry workflow.     |
+| `Timed out after ... waiting for ... on npm`           | npm did not publish the version within 15 minutes.                      | Check the npm and release jobs, then rerun the MCP Registry workflow.            |
+| `npm release conflict` or `does not match server.json` | An existing npm, GitHub, or MCP Registry record has different metadata. | Do not reuse the version. Fix the metadata and publish a new version.            |
+| `You do not have permission to publish this server`    | The GitHub account does not own `io.github.jacklaw1410`.                | Run the workflow from this repository, or log in with the correct account.       |
+| `Invalid or expired Registry JWT token`                | The login session expired.                                              | Run `mcp-publisher login github` again.                                          |
+| npm workflow fails before publish                      | Tests, tag, or version validation failed.                               | Fix the cause and release a new version. Do not move the tag.                    |
+| `mcp-registry` job fails                               | npm propagation, OIDC, or package ownership check failed.               | Confirm with `npm view`, then run `gh workflow run mcp-registry.yml -f tag=...`. |
+| Registry lists an old version                          | The query matched an earlier record, or the new publish failed.         | Query by exact name and inspect the version and package entries.                 |
