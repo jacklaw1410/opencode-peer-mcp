@@ -1,6 +1,7 @@
 {
   "name": "opencode-peer-mcp",
   "version": "0.1.0",
+  "mcpName": "io.github.jacklaw1410/opencode-peer-mcp",
   "description": "MCP server bridging OpenCode sessions on this machine and across machines",
   "keywords": [
     "mcp",
@@ -40,7 +41,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "prepublishOnly": "npm run build",
+    "prepack": "npm run build",
     "typecheck": "bun check && bun check -p tsconfig.tests.json",
     "lint": "bun lint",
     "format": "bun fmt",
