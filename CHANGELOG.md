@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0](https://github.com/jacklaw1410/opencode-peer-mcp/compare/v0.1.0...v0.2.0) (2026-12-01)
+
+### Features
+
+- add local-first zero-config setup ([#64](https://github.com/jacklaw1410/opencode-peer-mcp/issues/64)) ([af01200](https://github.com/jacklaw1410/opencode-peer-mcp/commit/af01200c3e40a72acc819291889c2369b484350a))
+- add MCP Registry metadata and publish runbook ([#65](https://github.com/jacklaw1410/opencode-peer-mcp/issues/65)) ([f828353](https://github.com/jacklaw1410/opencode-peer-mcp/commit/f8283538820c377758b9c817ddd1ed93cfe8de96))
+
+### Bug Fixes
+
+- **deps:** update dependency zod to v4 ([#56](https://github.com/jacklaw1410/opencode-peer-mcp/issues/56)) ([ae8f4ca](https://github.com/jacklaw1410/opencode-peer-mcp/commit/ae8f4caba0350ddfe4e430fa3261ab9f74c6037e))
+
 ## Unreleased
 
 ### Added
