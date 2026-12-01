@@ -106,10 +106,6 @@ Each write tool also accepts `allowed: true`. That flag is caller-supplied and b
 
 Denied and allowed writes go to `~/.opencode-peer-mcp/audit.log`. Override the path with `OPENCODE_PEER_MCP_AUDIT_LOG`.
 
-## Compatibility
-
-Any MCP client works. The bridge is a standard stdio MCP server, so OpenCode is the common client but not a requirement. Give the client the `opencode-peer-mcp` command and the config path.
-
 ## Documentation
 
 - [Architecture](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/architecture.md)
