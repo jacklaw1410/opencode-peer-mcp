@@ -62,7 +62,7 @@ On [npmjs.com](https://www.npmjs.com), open the package settings for `opencode-p
 
 The workflow must run on GitHub-hosted runners. The release job grants `id-token: write`, which npm exchanges for a short-lived publish token. npm also generates provenance automatically for this public package.
 
-npm requires npm CLI 11.5.1+ and Node 22.14.0+. The workflow uses Node 24 and `actions/setup-node@v7` without `registry-url`.
+npm requires npm CLI 11.5.1+ and Node 22.14.0+. The workflow uses Node 26 and `actions/setup-node@v7` without `registry-url`.
 
 ## Rules
 
