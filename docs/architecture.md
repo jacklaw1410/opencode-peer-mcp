@@ -1,31 +1,45 @@
 # Architecture
 
-This project is an external bridge between an MCP client and one or more OpenCode servers. It does not modify OpenCode configuration and does not provide native session-to-session communication.
+This project is an external bridge between an MCP client and one or more OpenCode servers. It does not modify OpenCode configuration and does not provide native session-to-session communication. Same-machine use is the default path; cross-machine servers are optional.
 
 ## Components
 
-- **Bootstrap** (`src/index.ts`): loads config, constructs the service and MCP server, connects a stdio transport. Startup exits with code 1 if config resolution fails.
-- **Config loader** (`src/config.ts`): reads YAML, validates it, rejects duplicate ids, and produces resolved server records.
-- **Auth resolver** (`src/auth.ts`): converts secret references into runtime credentials. Supports `basic`, `bearer`, and `none`. Basic auth uses the fixed username `opencode`; the config schema does not expose a username field.
+- **Bootstrap** (`src/index.ts`): loads servers, constructs the service and MCP server, connects a stdio transport. Startup exits with code 1 if config resolution fails.
+- **Server loader** (`src/bootstrap.ts`): uses the YAML config when the file exists. When it is missing, falls back to local discovery.
+- **Config loader** (`src/config.ts`): reads YAML, validates it, rejects duplicate ids, and produces resolved server records. Every entry requires `password_env`.
+- **Local discovery** (`src/discovery.ts`): reads OpenCode's local service registration, probes the server, and returns the implicit `local` server. Discovery failures log an actionable warning and yield no servers.
+- **Auth resolver** (`src/auth.ts`): converts `password_env` references into HTTP Basic credentials. The username is fixed to `opencode`; the config schema does not expose a username field.
 - **HTTP client** (`src/http.ts`): calls the OpenCode OpenAPI over `fetch`. Applies timeouts, retries GET requests on 5xx responses and network/timeout errors, and caps responses at 5 MiB. Without `content-length`, the cap uses `text.length` (UTF-16 code units), so multi-byte JSON can exceed 5 MiB on the wire.
-- **Peer service** (`src/service.ts`): implements the bridge operations and owns the write gate and audit logging.
+- **Peer service** (`src/service.ts`): implements the bridge operations and owns the write gate and audit logging. Resolves an omitted `server` argument when exactly one server is available.
 - **Permission gate** (`src/permission.ts`): evaluates global write enablement plus session allowlisting.
 - **MCP server** (`src/server.ts`): registers tools, parameter schemas, and read/write hints.
 - **Logger** (`src/logger.ts`): appends JSON audit records to a local file.
 
+## Startup sequence
+
+1. Read the config file at `OPENCODE_PEER_MCP_CONFIG` or `~/.config/opencode-peer-mcp/servers.yaml`.
+2. If the file exists, use its servers and stop. Discovery does not run.
+3. Otherwise read `$XDG_STATE_HOME/opencode/service.json` (default `~/.local/state/opencode/service.json`).
+4. Probe the candidate server with `GET /api/info` using its registered Basic password. On success, expose it as `local`. On failure, log an actionable warning and start with no servers.
+
 ## Trust boundaries
 
 1. **MCP client ↔ bridge**: stdio JSON-RPC. The client supplies tool arguments. All arguments are validated with Zod before reaching the service.
-2. **Bridge ↔ OpenCode server**: HTTP with optional Basic or Bearer auth. Credentials come from environment variables named in the config; they are never stored in the config file.
+2. **Bridge ↔ OpenCode server**: HTTP with Basic auth. Config credentials come from environment variables named in the config; discovered credentials come from OpenCode's local service registration. Passwords are never logged or returned by a tool.
 3. **Write boundary**: mutating tools pass through `evaluatePermission`. A denied write is logged and never sent to OpenCode.
 
 ## Server model
 
-Servers are declared only in config. `servers_list` lists configured servers; there is no network discovery or health probing. Each server has a stable `id`, an optional `description` of its intended use, a base `url`, an auth mode, a timeout, and an allowlist.
+Servers come from one of two sources:
+
+- **Config**: explicit entries in `servers.yaml`. A config file always disables discovery, including an empty one.
+- **Discovery**: the implicit `local` server, available only when no config file exists. Reads OpenCode's service registration and probes the server before use.
+
+Each server has a stable `id`, an optional `description` of its intended use, a base `url`, Basic credentials, a timeout, and an allowlist. The implicit `local` server allows all sessions.
 
 ## Session identity
 
-A session is addressed as `server_id` plus `session_id`. Tools carry the server id in the `server` parameter. Cross-server operations (`sessions_search`, `sessions_compare`) include the server id in their results.
+A session is addressed as `server_id` plus `session_id`. Tools carry the server id in the `server` parameter. The argument is optional when exactly one server is available; with multiple servers the service returns a clear error listing the available ids. Cross-server operations (`sessions_search`, `sessions_compare`) include the server id in their results.
 
 ## Write model
 

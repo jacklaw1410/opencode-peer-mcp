@@ -1,7 +1,7 @@
 {
   "name": "opencode-peer-mcp",
   "version": "0.1.0",
-  "description": "MCP server bridging OpenCode sessions across configured servers",
+  "description": "MCP server bridging OpenCode sessions on this machine and across machines",
   "keywords": [
     "mcp",
     "mcp-server",

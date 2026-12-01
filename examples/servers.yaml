@@ -1,13 +1,14 @@
 servers:
   - id: local
+    description: General coding and repository work
     url: http://127.0.0.1:49374
-    auth: none
+    password_env: OPENCODE_LOCAL_PASSWORD
     timeout_ms: 10000
     allowlist:
       - ses_local_example
   - id: remote
+    description: Data analysis, reporting, and dashboards
     url: http://127.0.0.2:49374
-    token_env: OPENCODE_REMOTE_TOKEN
-    auth: bearer
+    password_env: OPENCODE_REMOTE_PASSWORD
     allowlist:
       - ses_remote_example

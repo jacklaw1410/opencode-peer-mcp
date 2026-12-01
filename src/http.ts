@@ -1,3 +1,4 @@
+import { basicAuthHeader } from './auth.js';
 import type { ResolvedServer } from './types.js';
 
 // Uses the platform fetch API against the OpenCode OpenAPI endpoints.
@@ -39,12 +40,10 @@ export class HttpClient {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
 
-    const headers: Record<string, string> = { accept: 'application/json' };
-    if (server.auth === 'basic' && server.username && server.password) {
-      headers.authorization = `Basic ${Buffer.from(`${server.username}:${server.password}`).toString('base64')}`;
-    } else if (server.auth === 'bearer' && server.token) {
-      headers.authorization = `Bearer ${server.token}`;
-    }
+    const headers: Record<string, string> = {
+      accept: 'application/json',
+      authorization: basicAuthHeader(server.username, server.password),
+    };
     if (options.body !== undefined)
       headers['content-type'] = 'application/json';
 

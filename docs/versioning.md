@@ -8,7 +8,7 @@ The public API consists of:
 
 - MCP tool names, parameters, and result shapes.
 - YAML config schema and environment variable names.
-- Authentication modes and audit log record format.
+- Authentication and audit log record format.
 - The `dist/index.js` entry point and its stdio transport behavior.
 
 Internal modules under `src/` are not public API. Releases publish the npm package (`dist/`) and a GitHub Release with `dist/` assets. Build from source with `bun install && bun run build`.

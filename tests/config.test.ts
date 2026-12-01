@@ -10,66 +10,60 @@ afterEach(async () => {
   await Promise.all(
     dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
   );
+  delete process.env.TEST_PASSWORD;
 });
 
+async function writeConfig(contents: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'opm-'));
+  dirs.push(dir);
+  const file = join(dir, 'servers.yaml');
+  await writeFile(file, contents);
+  return file;
+}
+
 describe('loadConfig', () => {
-  it('returns an empty list when the file is missing', async () => {
+  it('returns undefined when the file is missing', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'opm-'));
     dirs.push(dir);
-    expect(await loadConfig(join(dir, 'missing.yaml'))).toHaveLength(0);
+    expect(await loadConfig(join(dir, 'missing.yaml'))).toBeUndefined();
   });
 
-  it('parses servers and resolves basic auth from env', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'opm-'));
-    dirs.push(dir);
-    const file = join(dir, 'servers.yaml');
+  it('parses servers and resolves Basic credentials from env', async () => {
     process.env.TEST_PASSWORD = 'secret';
-    await writeFile(
-      file,
-      'servers:\n  - id: local\n    description: Local coding server\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n    auth: basic\n',
+    const file = await writeConfig(
+      'servers:\n  - id: local\n    description: Local coding server\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n',
     );
     const servers = await loadConfig(file);
     expect(servers).toHaveLength(1);
-    expect(servers[0]).toMatchObject({
+    expect(servers?.[0]).toMatchObject({
       id: 'local',
       description: 'Local coding server',
-      auth: 'basic',
       username: 'opencode',
       password: 'secret',
     });
-    delete process.env.TEST_PASSWORD;
+    expect(servers?.[0]).not.toHaveProperty('auth');
   });
 
   it('leaves description undefined when omitted', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'opm-'));
-    dirs.push(dir);
-    const file = join(dir, 'servers.yaml');
-    await writeFile(
-      file,
-      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    auth: none\n',
-    );
-    const servers = await loadConfig(file);
-    expect(servers[0]?.description).toBeUndefined();
-  });
-
-  it('rejects a server entry without auth', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'opm-'));
-    dirs.push(dir);
-    const file = join(dir, 'servers.yaml');
-    await writeFile(
-      file,
+    process.env.TEST_PASSWORD = 'secret';
+    const file = await writeConfig(
       'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n',
     );
-    await expect(loadConfig(file)).rejects.toThrow(/auth/);
+    const servers = await loadConfig(file);
+    expect(servers?.[0]?.description).toBeUndefined();
+  });
+
+  it('rejects a server entry without password_env', async () => {
+    const file = await writeConfig(
+      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n',
+    );
+    await expect(loadConfig(file)).rejects.toThrow(/password_env/);
   });
 
   it('rejects duplicate server ids', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'opm-'));
-    dirs.push(dir);
-    const file = join(dir, 'servers.yaml');
-    await writeFile(
-      file,
-      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    auth: none\n  - id: local\n    url: http://127.0.0.1:49375\n    auth: none\n',
+    process.env.TEST_PASSWORD = 'secret';
+    const file = await writeConfig(
+      'servers:\n  - id: local\n    url: http://127.0.0.1:49374\n    password_env: TEST_PASSWORD\n  - id: local\n    url: http://127.0.0.1:49375\n    password_env: TEST_PASSWORD\n',
     );
     await expect(loadConfig(file)).rejects.toThrow(/Duplicate server id/);
   });

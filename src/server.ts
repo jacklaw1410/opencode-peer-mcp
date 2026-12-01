@@ -7,12 +7,18 @@ const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ) as { version: string };
 
+const serverArg = z
+  .string()
+  .min(1)
+  .optional()
+  .describe('Server id. Omit when exactly one server is available.');
+
 export function createMcpServer(service: PeerService): McpServer {
   const server = new McpServer({ name: 'opencode-peer-mcp', version });
 
   server.tool(
     'servers_list',
-    'List configured OpenCode servers. Each entry includes a description when configured, stating what that server is best used for.',
+    'List available OpenCode servers. Without a config file, the local server on this machine is discovered automatically.',
     {},
     { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     async () => {
@@ -22,12 +28,9 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'server_get',
-    'Get one configured OpenCode server, including its description when configured.',
+    'Get one OpenCode server, including its description when configured. Omit the server argument when exactly one server is available.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
     },
     { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     async ({ server: serverId }) => {
@@ -41,12 +44,9 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'sessions_list',
-    'List sessions on a configured server. Use this for a single server, including filtered listings; sessions_search is for searches across configured servers.',
+    'List sessions on one server. Use this for a single server, including filtered listings; sessions_search is for searches across servers. Omit the server argument when exactly one server is available.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       limit: z
         .number()
         .int()
@@ -107,12 +107,9 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'session_get',
-    'Get a session by ID from a configured server.',
+    'Get a session by ID from one server. Omit the server argument when exactly one server is available.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       session_id: z.string().min(1).describe('Session id on that server.'),
     },
     { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
@@ -129,10 +126,7 @@ export function createMcpServer(service: PeerService): McpServer {
     'session_status',
     'Get derived status for a session.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       session_id: z.string().min(1).describe('Session id on that server.'),
     },
     { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
@@ -149,10 +143,7 @@ export function createMcpServer(service: PeerService): McpServer {
     'session_messages',
     'Get messages for a session. Returns only the message list; does not fetch session details or status.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       session_id: z.string().min(1).describe('Session id on that server.'),
       limit: z
         .number()
@@ -192,10 +183,7 @@ export function createMcpServer(service: PeerService): McpServer {
     'session_diff',
     'Get structured diffs for a session turn. Returns only the diff; does not fetch messages or session details.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       session_id: z.string().min(1).describe('Session id on that server.'),
       from: z.string().optional().describe('Starting turn id.'),
       to: z.string().optional().describe('Ending turn id.'),
@@ -224,13 +212,13 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'sessions_search',
-    'Search sessions across configured servers. Returns matching sessions with their ids, titles, and time.updated; no follow-up calls are needed for topic or recency questions. Omit the servers parameter to search all configured servers; do not call servers_list first.',
+    'Search sessions across all available servers. Returns matching sessions with their ids, titles, and time.updated; no follow-up calls are needed for topic or recency questions. Omit the servers parameter to search every server; do not call servers_list first.',
     {
       servers: z
         .array(z.string().min(1))
         .optional()
         .describe(
-          'Server ids to search. Omit to search all configured servers.',
+          'Server ids to search. Omit to search all available servers.',
         ),
       query: z.string().min(1).describe('Search query.'),
       limit: z
@@ -253,11 +241,15 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'sessions_compare',
-    'Compare two sessions across configured servers. Returns both sessions side by side; does not fetch messages or diffs.',
+    'Compare two sessions. Returns both sessions side by side; does not fetch messages or diffs. Omit a server argument when exactly one server is available.',
     {
-      server_a: z.string().min(1).describe('First server id.'),
+      server_a: serverArg.describe(
+        'First server id. Omit when exactly one server is available.',
+      ),
       session_a: z.string().min(1).describe('First session id.'),
-      server_b: z.string().min(1).describe('Second server id.'),
+      server_b: serverArg.describe(
+        'Second server id. Omit when exactly one server is available.',
+      ),
       session_b: z.string().min(1).describe('Second session id.'),
     },
     { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
@@ -279,12 +271,9 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'session_create',
-    'Create a session on a configured server.',
+    'Create a session on one server. Omit the server argument when exactly one server is available.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       directory: z
         .string()
         .min(1)
@@ -329,12 +318,9 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'session_prompt',
-    'Prompt a session on a configured server.',
+    'Prompt a session on one server. Omit the server argument when exactly one server is available.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       session_id: z.string().min(1).describe('Session id on that server.'),
       prompt: z.string().min(1).describe('Prompt text to send.'),
       wait_for: z
@@ -373,12 +359,9 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'session_interrupt',
-    'Interrupt a session on a configured server.',
+    'Interrupt a session on one server. Omit the server argument when exactly one server is available.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       session_id: z.string().min(1).describe('Session id on that server.'),
       allowed: z
         .boolean()
@@ -406,10 +389,7 @@ export function createMcpServer(service: PeerService): McpServer {
     'session_schedule',
     'Schedule a message on a session after a delay. Fire-and-forget: does not survive server restart. For recurring checks, use OpenCode built-in automations.',
     {
-      server: z
-        .string()
-        .min(1)
-        .describe('Configured server id (e.g. linux, window, mbp).'),
+      server: serverArg,
       session_id: z.string().min(1).describe('Session id on that server.'),
       prompt: z
         .string()

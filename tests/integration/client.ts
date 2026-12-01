@@ -7,18 +7,29 @@ import {
 import path from 'node:path';
 import { ROOT, SERVERS } from './fixtures.js';
 
-export async function connectClient(): Promise<Client> {
+function baseEnv(): Record<string, string> {
+  return {
+    OPENCODE_PEER_MCP_CONFIG: `${ROOT}/servers.yaml`,
+    OPENCODE_ALPHA_PASSWORD: SERVERS.alpha.password,
+    OPENCODE_BETA_PASSWORD: SERVERS.beta.password,
+    OPENCODE_WRITE_PASSWORD: SERVERS.write.password,
+    OPENCODE_PEER_MCP_WRITE_ENABLED: 'true',
+    OPENCODE_PEER_MCP_AUDIT_LOG: `${ROOT}/audit.log`,
+  };
+}
+
+export async function connectClient(
+  overrides: Record<string, string | undefined> = {},
+): Promise<Client> {
+  const env = baseEnv();
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value === undefined) delete env[key];
+    else env[key] = value;
+  }
   const transport = new StdioClientTransport({
     command: 'node',
     args: [path.resolve(process.cwd(), 'dist/index.js')],
-    env: {
-      OPENCODE_PEER_MCP_CONFIG: `${ROOT}/servers.yaml`,
-      OPENCODE_ALPHA_PASSWORD: SERVERS.alpha.password,
-      OPENCODE_BETA_PASSWORD: SERVERS.beta.password,
-      OPENCODE_WRITE_PASSWORD: SERVERS.write.password,
-      OPENCODE_PEER_MCP_WRITE_ENABLED: 'true',
-      OPENCODE_PEER_MCP_AUDIT_LOG: `${ROOT}/audit.log`,
-    },
+    env,
   });
   const client = new Client({
     name: 'opencode-peer-mcp-integration',

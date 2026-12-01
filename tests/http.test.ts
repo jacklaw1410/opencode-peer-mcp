@@ -5,7 +5,6 @@ import type { ResolvedServer } from '../src/types.js';
 const server: ResolvedServer = {
   id: 'local',
   url: 'http://example.test/',
-  auth: 'basic',
   username: 'opencode',
   password: 'secret',
   timeoutMs: 1000,

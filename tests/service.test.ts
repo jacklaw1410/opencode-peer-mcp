@@ -7,7 +7,8 @@ const servers: ResolvedServer[] = [
     id: 'local',
     description: 'Local test server',
     url: 'http://example.test/',
-    auth: 'none',
+    username: 'opencode',
+    password: 'secret',
     timeoutMs: 1000,
     allowlist: ['session-1'],
   },
@@ -23,7 +24,6 @@ describe('PeerService', () => {
           id: 'local',
           description: 'Local test server',
           url: 'http://example.test/',
-          auth: 'none',
           timeoutMs: 1000,
           allowlist: ['session-1'],
         },
@@ -37,10 +37,15 @@ describe('PeerService', () => {
         id: 'local',
         description: 'Local test server',
         url: 'http://example.test/',
-        auth: 'none',
         timeoutMs: 1000,
         allowlist: ['session-1'],
       });
+    });
+
+    it('returns the only server when the id is omitted', () => {
+      const http = { request: mock() };
+      const service = new PeerService({ servers, http: http as never });
+      expect(service.getServer()).toMatchObject({ id: 'local' });
     });
   });
 
@@ -50,6 +55,35 @@ describe('PeerService', () => {
       const service = new PeerService({ servers, http: http as never });
       await expect(service.listSessions('missing')).rejects.toThrow(
         /Unknown server/,
+      );
+    });
+
+    it('uses the only server when the server argument is omitted', async () => {
+      const http = { request: mock(async () => ({ data: [] })) };
+      const service = new PeerService({ servers, http: http as never });
+      await service.listSessions(undefined);
+      expect(http.request).toHaveBeenCalledWith(servers[0], '/api/session', {
+        query: { limit: 50 },
+      });
+    });
+
+    it('asks for a server when multiple are available', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers: [...servers, { ...servers[0]!, id: 'remote' }],
+        http: http as never,
+      });
+      await expect(service.listSessions(undefined)).rejects.toThrow(
+        /Multiple servers are available: local, remote\. Pass the "server" argument to choose one\./,
+      );
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('reports when no servers are available', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({ servers: [], http: http as never });
+      await expect(service.listSessions(undefined)).rejects.toThrow(
+        /No servers are available/,
       );
     });
 
@@ -146,6 +180,30 @@ describe('PeerService', () => {
       )) as { a: unknown; b: unknown };
       expect(result.a).toMatchObject({ server: 'local' });
       expect(result.b).toMatchObject({ server: 'local' });
+    });
+
+    it('uses the only server when both server arguments are omitted', async () => {
+      const http = { request: mock(async () => ({ data: { id: 's1' } })) };
+      const service = new PeerService({ servers, http: http as never });
+      const result = (await service.compareSessions(
+        undefined,
+        'a',
+        undefined,
+        'b',
+      )) as { a: { server: string }; b: { server: string } };
+      expect(result.a.server).toBe('local');
+      expect(result.b.server).toBe('local');
+    });
+
+    it('asks for each server by name when multiple are available', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers: [...servers, { ...servers[0]!, id: 'remote' }],
+        http: http as never,
+      });
+      await expect(
+        service.compareSessions(undefined, 'a', 'remote', 'b'),
+      ).rejects.toThrow(/Pass the "server_a" argument to choose one/);
     });
   });
 

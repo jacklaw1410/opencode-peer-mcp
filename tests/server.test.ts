@@ -10,7 +10,6 @@ describe('createMcpServer', () => {
         {
           id: 'local',
           url: 'http://example.test',
-          auth: 'none',
           timeoutMs: 1,
           allowlist: [],
         },
@@ -20,7 +19,6 @@ describe('createMcpServer', () => {
       getServer: mock(() => ({
         id: 'local',
         url: 'http://example.test',
-        auth: 'none',
         timeoutMs: 1,
         allowlist: [],
       })),
@@ -110,6 +108,81 @@ describe('session_create model parameter', () => {
       },
     });
     expect(none.isError).not.toBe(true);
+
+    await client.close();
+    await server.close();
+  });
+});
+
+describe('optional server argument', () => {
+  it('accepts an omitted server and forwards it as undefined', async () => {
+    const service = {
+      listSessions: mock(async () => ({ data: [] })),
+    };
+    const server = createMcpServer(service as never);
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+
+    const client = new Client(
+      { name: 'test', version: '1.0.0' },
+      { capabilities: {} },
+    );
+    await client.connect(clientTransport);
+
+    const result = await client.callTool({
+      name: 'sessions_list',
+      arguments: { limit: 5 },
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(service.listSessions).toHaveBeenCalledWith(undefined, {
+      limit: 5,
+      directory: undefined,
+      order: undefined,
+      search: undefined,
+      archived: undefined,
+      parentId: undefined,
+      cursor: undefined,
+      project: undefined,
+      subpath: undefined,
+    });
+
+    await client.close();
+    await server.close();
+  });
+
+  it('returns the multiple-server error from the service', async () => {
+    const service = {
+      listSessions: mock(async () => {
+        throw new Error(
+          'Multiple servers are available: alpha, beta. Pass the "server" argument to choose one.',
+        );
+      }),
+    };
+    const server = createMcpServer(service as never);
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+
+    const client = new Client(
+      { name: 'test', version: '1.0.0' },
+      { capabilities: {} },
+    );
+    await client.connect(clientTransport);
+
+    const result = await client.callTool({
+      name: 'sessions_list',
+      arguments: {},
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      {
+        type: 'text',
+        text: 'Multiple servers are available: alpha, beta. Pass the "server" argument to choose one.',
+      },
+    ]);
 
     await client.close();
     await server.close();
