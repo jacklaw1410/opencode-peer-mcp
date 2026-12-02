@@ -13,7 +13,6 @@ import {
 const dim = '\u001b[2m';
 const bold = '\u001b[1m';
 const cyan = '\u001b[36m';
-const green = '\u001b[32m';
 const reset = '\u001b[0m';
 
 type Session = { id: string; title: string };
@@ -106,8 +105,8 @@ async function main(): Promise<void> {
       );
       await sleep(450);
 
-      process.stdout.write(`${green}>${reset} ${bold}servers_list${reset}\n`);
-      await sleep(350);
+      process.stdout.write(`${bold}servers_list${reset}\n`);
+      await sleep(300);
 
       const servers = JSON.parse(
         resultText(
@@ -120,12 +119,12 @@ async function main(): Promise<void> {
         );
         await sleep(120);
       }
-      await sleep(500);
+      await sleep(400);
 
       process.stdout.write(
-        `\n${green}>${reset} ${bold}sessions_search${reset} ${dim}{"query":"billing migration"}${reset}\n`,
+        `\n${bold}sessions_search${reset} ${dim}"billing migration"${reset}\n`,
       );
-      await sleep(350);
+      await sleep(300);
 
       const hits = JSON.parse(
         resultText(
@@ -137,16 +136,47 @@ async function main(): Promise<void> {
       ) as SearchHit[];
       for (const hit of hits) {
         process.stdout.write(
-          `  ${hit.server.padEnd(13)} ${hit.session.title}\n`,
+          `  ${hit.server.padEnd(13)} ${dim}${hit.session.id.slice(-8)}${reset} ${hit.session.title}\n`,
         );
-        await sleep(160);
+        await sleep(140);
       }
+      await sleep(400);
 
-      await sleep(600);
+      const target =
+        hits.find((hit) => hit.server === 'workstation') ?? hits[0];
       process.stdout.write(
-        `\n${dim}${servers.length} servers · ${hits.length} sessions matched · no context copied${reset}\n`,
+        `\n${bold}session_get${reset} ${dim}${target.server} ${target.session.id.slice(-8)}${reset}\n`,
       );
-      await sleep(1200);
+      await sleep(300);
+
+      const response = JSON.parse(
+        resultText(
+          await client.callTool({
+            name: 'session_get',
+            arguments: {
+              server: target.server,
+              session_id: target.session.id,
+            },
+          }),
+        ),
+      ) as {
+        data?: { title?: string; time?: { updated?: number } };
+        title?: string;
+        time?: { updated?: number };
+      };
+      const session = response.data ?? response;
+      const updated = session.time?.updated
+        ? new Date(session.time.updated).toISOString().slice(11, 16)
+        : 'unknown';
+      process.stdout.write(`  ${dim}title${reset}        ${session.title}\n`);
+      await sleep(100);
+      process.stdout.write(`  ${dim}updated${reset}      ${updated}\n`);
+      await sleep(850);
+
+      process.stdout.write(
+        `\n${dim}${servers.length} servers · ${hits.length} matches · opened without copying context${reset}\n`,
+      );
+      await sleep(900);
     } finally {
       await client.close();
     }
