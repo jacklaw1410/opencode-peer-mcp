@@ -24,19 +24,9 @@
 
 ## Demo
 
-Illustrative session with two configured servers:
+Recorded against two OpenCode servers, each with its own session:
 
-```text
-> List my servers, then find sessions about the billing migration.
-
-servers_list
-  laptop       General coding and repository work
-  workstation  Data analysis, reporting, and dashboards
-
-sessions_search  query="billing migration"
-  laptop/ses_4f2a       Refactor invoice retry logic
-  workstation/ses_9c1d  Billing migration rollout plan
-```
+![Terminal recording: servers_list lists laptop and workstation, then sessions_search for billing migration returns one matching session from each server.](https://raw.githubusercontent.com/jacklaw1410/opencode-peer-mcp/8f2956cc95ebf0aa54925e7a0e1727176258b223/docs/assets/demo.gif)
 
 ## Quickstart
 
