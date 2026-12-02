@@ -24,9 +24,9 @@
 
 ## Demo
 
-Recorded against two OpenCode servers, each with its own session:
+Two OpenCode servers, each with its own session:
 
-![Terminal recording: servers_list lists laptop and workstation, then sessions_search for billing migration returns one matching session from each server.](https://raw.githubusercontent.com/jacklaw1410/opencode-peer-mcp/8f2956cc95ebf0aa54925e7a0e1727176258b223/docs/assets/demo.gif)
+![Terminal recording: servers_list lists laptop and workstation, sessions_search finds a billing migration session on each, and session_get opens the workstation session.](https://github.com/jacklaw1410/opencode-peer-mcp/raw/45a9308f4f8efee86297994c4d2e2b5d11f2f54d/docs/assets/demo.gif?raw=true)
 
 ## Quickstart
 
