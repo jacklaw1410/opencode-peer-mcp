@@ -4,12 +4,12 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
+  ROOT,
   SERVERS,
   startFixtures,
   stopFixtures,
 } from '../tests/integration/fixtures.js';
 
-const root = '/tmp/opencode/peer-mcp-demo';
 const dim = '\u001b[2m';
 const bold = '\u001b[1m';
 const cyan = '\u001b[36m';
@@ -32,7 +32,7 @@ async function createSession(
       authorization: `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ directory: `${root}/work`, title }),
+    body: JSON.stringify({ directory: `${ROOT}/work`, title }),
   });
   if (!response.ok) {
     throw new Error(
@@ -67,18 +67,18 @@ async function main(): Promise<void> {
       ),
     ]);
 
-    await mkdir(root, { recursive: true });
-    const configPath = path.join(root, 'servers.yaml');
+    await mkdir(ROOT, { recursive: true });
+    const configPath = path.join(ROOT, 'servers.yaml');
     await writeFile(
       configPath,
       [
         'servers:',
         '  - id: laptop',
-        '    url: http://127.0.0.1:49421',
+        `    url: http://127.0.0.1:${SERVERS.alpha.port}`,
         '    description: General coding and repository work',
         '    password_env: DEMO_LAPTOP_PASSWORD',
         '  - id: workstation',
-        '    url: http://127.0.0.1:49422',
+        `    url: http://127.0.0.1:${SERVERS.beta.port}`,
         '    description: Data analysis, reporting, and dashboards',
         '    password_env: DEMO_WORKSTATION_PASSWORD',
         '',
