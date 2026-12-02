@@ -1,0 +1,9 @@
+{"version":2,"width":86,"height":14,"timestamp":1796187896,"env":{"SHELL":"/bin/sh","TERM":"xterm-256color"}}
+[0,"o","\u001b[1m\u001b[36mOpenCode Peer MCP\u001b[0m  \u001b[2mtwo machines, one view\u001b[0m\n\n"]
+[0.4500000000000002,"o","\u001b[32m>\u001b[0m \u001b[1mservers_list\u001b[0m\n"]
+[0.8220000000000001,"o","  laptop        \u001b[2mGeneral coding and repository work\u001b[0m\n"]
+[0.9449999999999994,"o","  workstation   \u001b[2mData analysis, reporting, and dashboards\u001b[0m\n"]
+[1.5759999999999996,"o","\n\u001b[32m>\u001b[0m \u001b[1msessions_search\u001b[0m \u001b[2m{\"query\":\"billing migration\"}\u001b[0m\n"]
+[2.183,"o","  laptop        Billing migration: retry invoice sync\n"]
+[2.3439999999999994,"o","  workstation   Billing migration rollout plan\n"]
+[3.127,"o","\n\u001b[2m2 servers · 2 sessions matched · no context copied\u001b[0m\n"]
