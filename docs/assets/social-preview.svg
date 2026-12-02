@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">OpenCode Peer MCP</title>
+  <desc id="desc">Read, search, and compare OpenCode sessions across machines.</desc>
+  <rect width="1280" height="640" fill="#0d1117"/>
+
+  <g font-family="DejaVu Sans, Liberation Sans, sans-serif">
+    <text x="80" y="112" fill="#58a6ff" font-size="22" font-weight="700" letter-spacing="4">OPENCODE PEER MCP</text>
+
+    <text x="80" y="218" fill="#e6edf3" font-size="62" font-weight="700">Every session.</text>
+    <text x="80" y="298" fill="#e6edf3" font-size="62" font-weight="700">Every machine.</text>
+
+    <text x="80" y="366" fill="#8b949e" font-size="23">An MCP server that lets one OpenCode agent</text>
+    <text x="80" y="400" fill="#8b949e" font-size="23">read, search, compare, and prompt the others.</text>
+
+    <text x="80" y="578" fill="#6e7681" font-size="20">github.com/jacklaw1410/opencode-peer-mcp</text>
+
+    <!-- Terminal -->
+    <rect x="656" y="136" width="544" height="404" rx="16" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+    <path d="M656 184h544" stroke="#30363d" stroke-width="2"/>
+    <circle cx="686" cy="160" r="7" fill="#ff5f56"/>
+    <circle cx="710" cy="160" r="7" fill="#ffbd2e"/>
+    <circle cx="734" cy="160" r="7" fill="#27c93f"/>
+
+    <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="17">
+      <text x="688" y="232" fill="#3fb950" font-weight="700">&gt;</text>
+      <text x="708" y="232" fill="#e6edf3" font-weight="700">servers_list</text>
+
+      <text x="688" y="268" fill="#8b949e">laptop</text>
+      <text x="820" y="268" fill="#6e7681">coding + repos</text>
+      <text x="688" y="296" fill="#8b949e">workstation</text>
+      <text x="820" y="296" fill="#6e7681">data + dashboards</text>
+
+      <text x="688" y="352" fill="#3fb950" font-weight="700">&gt;</text>
+      <text x="708" y="352" fill="#e6edf3" font-weight="700">sessions_search</text>
+      <text x="708" y="380" fill="#6e7681">{"query": "billing migration"}</text>
+
+      <text x="688" y="416" fill="#8b949e">laptop</text>
+      <text x="820" y="416" fill="#c9d1d9">invoice retry sync</text>
+      <text x="688" y="444" fill="#8b949e">workstation</text>
+      <text x="820" y="444" fill="#c9d1d9">rollout plan</text>
+    </g>
+
+    <path d="M688 468h480" stroke="#21262d" stroke-width="1"/>
+    <text x="688" y="504" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="16" fill="#3fb950">2 servers</text>
+    <text x="794" y="504" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="16" fill="#8b949e">2 matches</text>
+    <text x="900" y="504" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="16" fill="#8b949e">no context copied</text>
+  </g>
+</svg>
