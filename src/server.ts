@@ -343,12 +343,13 @@ export function createMcpServer(service: PeerService): McpServer {
       idempotentHint: false,
       openWorldHint: false,
     },
-    async ({ server, session_id, prompt, wait_for, allowed }) => {
+    async ({ server, session_id, prompt, wait_for, allowed }, extra) => {
       try {
         return jsonResult(
           await service.promptSession(server, session_id, prompt, {
             allowed,
             waitFor: wait_for ?? null,
+            callerSessionId: readCallerSessionId(extra._meta),
           }),
         );
       } catch (error) {
@@ -412,11 +413,12 @@ export function createMcpServer(service: PeerService): McpServer {
       idempotentHint: false,
       openWorldHint: false,
     },
-    async ({ server, session_id, prompt, delay, allowed }) => {
+    async ({ server, session_id, prompt, delay, allowed }, extra) => {
       try {
         return jsonResult(
           await service.schedulePrompt(server, session_id, prompt, delay, {
             allowed,
+            callerSessionId: readCallerSessionId(extra._meta),
           }),
         );
       } catch (error) {
@@ -432,6 +434,12 @@ function jsonResult(data: unknown) {
   return {
     content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
   };
+}
+
+function readCallerSessionId(meta: unknown): string | undefined {
+  if (!meta || typeof meta !== 'object') return undefined;
+  const value = (meta as Record<string, unknown>)['ai.opencode/sessionID'];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
 function errorResult(error: unknown) {

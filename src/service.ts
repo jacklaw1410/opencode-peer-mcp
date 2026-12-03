@@ -3,6 +3,7 @@ import type { ResolvedServer } from './types.js';
 import { HttpClient, type HttpRequestOptions } from './http.js';
 import { Logger, type LogEntry } from './logger.js';
 import { evaluatePermission } from './permission.js';
+import { signPrompt } from './signature.js';
 import {
   actionResponseSchema,
   type ActionResponse,
@@ -68,6 +69,10 @@ export interface SessionDiffOptions {
 export interface WriteOptions {
   allowed?: boolean;
   waitFor?: number | null;
+}
+
+export interface PromptWriteOptions extends WriteOptions {
+  callerSessionId?: string;
 }
 
 export class PeerService {
@@ -173,7 +178,7 @@ export class PeerService {
     sessionId: string,
     prompt: string,
     delay: string,
-    options: WriteOptions = {},
+    options: PromptWriteOptions = {},
   ): Promise<{ scheduled: boolean; fires_at: string; delay_ms: number }> {
     const server = this.resolveServer(serverId);
     const allowlisted =
@@ -199,6 +204,7 @@ export class PeerService {
     const fireIn = parseDelay(delay);
 
     const fireAt = new Date(Date.now() + fireIn).toISOString();
+    const text = signPrompt(prompt, options.callerSessionId);
 
     setTimeout(async () => {
       try {
@@ -207,7 +213,7 @@ export class PeerService {
           `/api/session/${encodeURIComponent(sessionId)}/prompt`,
           {
             method: 'POST',
-            body: { text: prompt },
+            body: { text },
           },
         );
         await this.log(
@@ -398,7 +404,7 @@ export class PeerService {
     serverId: string | undefined,
     sessionId: string,
     prompt: string,
-    options: WriteOptions = {},
+    options: PromptWriteOptions = {},
   ): Promise<ActionResponse | AwaitedPrompt> {
     const server = this.resolveServer(serverId);
     const allowlisted =
@@ -413,11 +419,12 @@ export class PeerService {
     let result = 'denied';
     if (gate.allowed) {
       try {
+        const text = signPrompt(prompt, options.callerSessionId);
         const response = await this.parsed(
           actionResponseSchema,
           server,
           `/api/session/${encodeURIComponent(sessionId)}/prompt`,
-          { method: 'POST', body: { text: prompt } },
+          { method: 'POST', body: { text } },
         );
         result = 'success';
 

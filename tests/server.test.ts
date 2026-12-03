@@ -188,3 +188,74 @@ describe('optional server argument', () => {
     await server.close();
   });
 });
+
+describe('prompt signature metadata', () => {
+  async function connect(service: unknown) {
+    const server = createMcpServer(service as never);
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client(
+      { name: 'test', version: '1.0.0' },
+      { capabilities: {} },
+    );
+    await client.connect(clientTransport);
+    return { client, server };
+  }
+
+  it('passes the caller session id to session_prompt', async () => {
+    const promptSession = mock(() => ({ data: { id: 'msg-1' } }));
+    const { client, server } = await connect({ promptSession });
+
+    await client.callTool({
+      name: 'session_prompt',
+      arguments: {
+        server: 'local',
+        session_id: 'session-1',
+        prompt: 'hello',
+      },
+      _meta: { 'ai.opencode/sessionID': 'ses_caller' },
+    });
+
+    expect(promptSession).toHaveBeenCalledWith(
+      'local',
+      'session-1',
+      'hello',
+      expect.objectContaining({ callerSessionId: 'ses_caller' }),
+    );
+
+    await client.close();
+    await server.close();
+  });
+
+  it('passes the caller session id to session_schedule', async () => {
+    const schedulePrompt = mock(() => ({
+      scheduled: true,
+      fires_at: '2026-01-01T00:00:00.000Z',
+      delay_ms: 5000,
+    }));
+    const { client, server } = await connect({ schedulePrompt });
+
+    await client.callTool({
+      name: 'session_schedule',
+      arguments: {
+        server: 'local',
+        session_id: 'session-1',
+        prompt: 'hello',
+        delay: '5s',
+      },
+      _meta: { 'ai.opencode/sessionID': 'ses_caller' },
+    });
+
+    expect(schedulePrompt).toHaveBeenCalledWith(
+      'local',
+      'session-1',
+      'hello',
+      '5s',
+      expect.objectContaining({ callerSessionId: 'ses_caller' }),
+    );
+
+    await client.close();
+    await server.close();
+  });
+});

@@ -43,8 +43,13 @@ export async function callTool(
   client: Client,
   name: string,
   args: Record<string, unknown>,
+  meta?: Record<string, unknown>,
 ): Promise<CallToolResult> {
-  const result = await client.callTool({ name, arguments: args });
+  const result = await client.callTool({
+    name,
+    arguments: args,
+    ...(meta ? { _meta: meta } : {}),
+  });
   return CallToolResultSchema.parse(result);
 }
 
