@@ -163,6 +163,29 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
+      id: 'sessions_list_search_is_title_only',
+      description: 'Search sessions by title, not by id.',
+      mode: 'mcp_host',
+      scenario: `Use sessions_list on server 'alpha' with search set to ${alpha}, and do not call any other tools. Report how many sessions match and whether a session id is searchable.`,
+      mcpHostConfig: hostConfig,
+      canonicalAnswer:
+        'No sessions match. The sessions_list search matches session titles only, not session ids.',
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'sessions_list',
+              arguments: { server: 'alpha', search: alpha },
+            },
+          ],
+        },
+        toolCallCount: { min: 1, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      accuracyThreshold: 0.8,
+    },
+    {
       id: 'session_get',
       description: 'Get a session by id.',
       mode: 'mcp_host',
