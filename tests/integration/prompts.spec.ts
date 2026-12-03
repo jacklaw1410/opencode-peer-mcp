@@ -16,11 +16,17 @@ afterAll(async () => {
 });
 
 test('session_prompt on alpha returns the fixed reply in session_messages', async () => {
-  const prompt = await callTool(client, 'session_prompt', {
-    server: 'alpha',
-    session_id: state.alphaSessionId,
-    prompt: 'hello from fixture test',
-  });
+  const callerSessionId = 'ses_integration_caller';
+  const prompt = await callTool(
+    client,
+    'session_prompt',
+    {
+      server: 'alpha',
+      session_id: state.alphaSessionId,
+      prompt: 'hello from fixture test',
+    },
+    { 'ai.opencode/sessionID': callerSessionId },
+  );
   expect(prompt.isError).not.toBe(true);
 
   const messages = await pollTool(
@@ -31,6 +37,9 @@ test('session_prompt on alpha returns the fixed reply in session_messages', asyn
   );
   expect(messages.isError).not.toBe(true);
   expect(toolText(messages)).toContain(FIXTURE_REPLY);
+  expect(toolText(messages)).toContain(
+    `[opencode-peer-mcp] session=${callerSessionId}`,
+  );
 });
 
 test('session_prompt with wait_for returns the assistant reply', async () => {
@@ -56,13 +65,19 @@ test('session_prompt with wait_for returns the assistant reply', async () => {
 
 test('session_schedule sends the prompt only after the delay', async () => {
   const marker = `scheduled marker ${Date.now()}`;
+  const callerSessionId = 'ses_scheduled_caller';
   const startedAt = Date.now();
-  const result = await callTool(client, 'session_schedule', {
-    server: 'alpha',
-    session_id: state.alphaSessionId,
-    prompt: marker,
-    delay: '3s',
-  });
+  const result = await callTool(
+    client,
+    'session_schedule',
+    {
+      server: 'alpha',
+      session_id: state.alphaSessionId,
+      prompt: marker,
+      delay: '3s',
+    },
+    { 'ai.opencode/sessionID': callerSessionId },
+  );
   expect(result.isError).not.toBe(true);
   const parsed = JSON.parse(toolText(result)) as {
     scheduled: boolean;
@@ -85,6 +100,9 @@ test('session_schedule sends the prompt only after the delay', async () => {
     10000,
   );
   expect(toolText(after)).toContain(marker);
+  expect(toolText(after)).toContain(
+    `[opencode-peer-mcp] session=${callerSessionId}`,
+  );
   expect(Date.now() - startedAt).toBeGreaterThanOrEqual(3000);
 });
 

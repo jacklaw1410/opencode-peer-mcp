@@ -238,6 +238,28 @@ describe('PeerService', () => {
       expect(logger.log).toHaveBeenCalled();
     });
 
+    it('signs the prompt with the caller session id', async () => {
+      const http = { request: mock(async () => ({ ok: true })) };
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers,
+        http: http as never,
+        writable: true,
+        logger: logger as never,
+      });
+      await service.promptSession('local', 'session-1', 'hello', {
+        callerSessionId: 'ses_caller',
+      });
+      expect(http.request).toHaveBeenCalledWith(
+        servers[0],
+        '/api/session/session-1/prompt',
+        {
+          method: 'POST',
+          body: { text: 'hello\n\n[opencode-peer-mcp] session=ses_caller' },
+        },
+      );
+    });
+
     it('awaits remote response when wait_for is set', async () => {
       let callCount = 0;
       const http = {

@@ -34,4 +34,6 @@ Each write tool accepts `allowed?: boolean` to explicitly allow the operation wh
 | `session_interrupt` | `server?`, `session_id`, `allowed?`                              | Interrupt a session. Destructive hint is set.                                                                                                  |
 | `session_schedule`  | `server?`, `session_id`, `prompt`, `delay`, `allowed?`           | Send a prompt after a delay. Minimum 1 second, maximum 1 hour. Durations like `30s`, `2m30s`, or `in 5m`; also ISO timestamps. Not persistent. |
 
+`session_prompt` and `session_schedule` append `[opencode-peer-mcp] session=<caller_session_id>` to the prompt text. The id comes from OpenCode's MCP call metadata (`_meta["ai.opencode/sessionID"]`). When OpenCode does not supply an id, only `[opencode-peer-mcp]` is appended. Scheduled prompts capture the id when scheduled. The marker is advisory, not proof of origin.
+
 Audit records are written for allowed and denied writes. Invalid `session_schedule` delays throw before any record is written.
