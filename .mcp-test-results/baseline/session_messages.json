@@ -24,12 +24,12 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (3) is within expected range"
+          "details": "Tool call count (2) is within expected range"
         }
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 0.3333333333333333,
+      "toolPrecision": 0.5,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
@@ -43,14 +43,6 @@
           },
           {
             "name": "session_get",
-            "arguments": {
-              "server": "alpha",
-              "session_id": "<session-id>"
-            },
-            "status": "unexpected"
-          },
-          {
-            "name": "session_status",
             "arguments": {
               "server": "alpha",
               "session_id": "<session-id>"
@@ -87,6 +79,56 @@
                   "session_id": "<session-id>"
                 },
                 "status": "unexpected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
               }
             ],
             "missed": []
@@ -137,6 +179,14 @@
                   "session_id": "<session-id>"
                 },
                 "status": "unexpected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
               }
             ],
             "missed": []
@@ -150,18 +200,10 @@
               {
                 "name": "session_messages",
                 "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
+                  "session_id": "<session-id>",
+                  "server": "alpha"
                 },
                 "status": "expected"
-              },
-              {
-                "name": "session_get",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
               }
             ],
             "missed": []
@@ -239,44 +281,6 @@
           "mcpHostTrace": {
             "calls": [
               {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "session_get",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "session_status",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
                 "name": "session_messages",
                 "arguments": {
                   "server": "alpha",
@@ -311,39 +315,6 @@
               },
               {
                 "name": "session_get",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "session_get",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "session_status",
                 "arguments": {
                   "server": "alpha",
                   "session_id": "<session-id>"
@@ -361,7 +332,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 0.3333333333333333,
+  "datasetToolPrecision": 0.5,
   "datasetToolRecall": 1,
-  "datasetToolF1": 0.5
+  "datasetToolF1": 0.6666666666666666
 }

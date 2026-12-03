@@ -141,35 +141,6 @@
                   "query": "peer-mcp-fixture"
                 },
                 "status": "expected"
-              },
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
-              {
-                "name": "sessions_list",
-                "arguments": {
-                  "server": "beta",
-                  "search": "peer-mcp-fixture"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "sessions_list",
-                "arguments": {
-                  "server": "write",
-                  "search": "peer-mcp-fixture"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "session_get",
-                "arguments": {
-                  "server": "write",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
               }
             ],
             "missed": []
@@ -202,35 +173,6 @@
                   "query": "peer-mcp-fixture"
                 },
                 "status": "expected"
-              },
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
-              {
-                "name": "sessions_list",
-                "arguments": {
-                  "server": "beta",
-                  "search": "peer-mcp-fixture"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "sessions_list",
-                "arguments": {
-                  "server": "alpha",
-                  "search": "peer-mcp-fixture"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "sessions_list",
-                "arguments": {
-                  "server": "write",
-                  "search": "peer-mcp-fixture"
-                },
-                "status": "unexpected"
               }
             ],
             "missed": []

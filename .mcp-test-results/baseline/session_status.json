@@ -93,8 +93,8 @@
               {
                 "name": "session_status",
                 "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
+                  "session_id": "<session-id>",
+                  "server": "alpha"
                 },
                 "status": "expected"
               }
@@ -125,15 +125,10 @@
           "mcpHostTrace": {
             "calls": [
               {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
-              {
                 "name": "session_status",
                 "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
+                  "session_id": "<session-id>",
+                  "server": "alpha"
                 },
                 "status": "expected"
               }
