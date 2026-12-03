@@ -11,13 +11,14 @@ Evals are scenario-based model evaluations. They are different from unit and int
 
 ## Process
 
-1. Playwright global setup starts two fixture OpenCode servers on ports `49431` and `49432`, plus a fixture model server on `49433`.
-2. If the host provider is `openai` and `OPENAI_BASE_URL` is not set, a local OpenCode proxy routes inference through `OPENCODE_GO_API_KEY`. Otherwise no model proxy is started. The proxy uses an optional `x-opencode-session` request header: if present, that value becomes the OpenCode session; if absent, the proxy creates a fresh OpenCode session for the request. Proxy logs record the session id for each exchange.
-3. Each eval case sends a natural-language scenario to the host model via the MCP server tester.
-4. A judge scores correctness and/or completeness against a 0.7 threshold.
-5. Results are written under `.mcp-test-results/`; candidates under `.mcp-test-results/candidate/`; baselines under `.mcp-test-results/baseline/`.
+1. Playwright global setup starts three fixture OpenCode servers on ports `49431` (alpha), `49432` (beta), and `49434` (write), plus a fixture model server on `49433`.
+2. Global setup writes a local OpenCode service registration under `${OPENCODE_PEER_MCP_EVAL_ROOT}/discovery-state` for the zero-config project. The `opencode-peer-mcp-local-evals` Playwright project starts the MCP server without a config file, so it discovers that registration as the implicit `local` server.
+3. If the host provider is `openai` and `OPENAI_BASE_URL` is not set, a local OpenCode proxy routes inference through `OPENCODE_GO_API_KEY`. Otherwise no model proxy is started. The proxy uses an optional `x-opencode-session` request header: if present, that value becomes the OpenCode session; if absent, the proxy creates a fresh OpenCode session for the request. Proxy logs record the session id for each exchange.
+4. Each eval case sends a natural-language scenario to the host model via the MCP server tester.
+5. A judge scores correctness and/or completeness against a 0.7 threshold.
+6. Results are written under `.mcp-test-results/`; candidates under `.mcp-test-results/candidate/`; baselines under `.mcp-test-results/baseline/`.
 
-Write cases mutate fixture state and run once. Read cases run `MCP_EVAL_ITERATIONS` times (default 10).
+Write cases mutate fixture state and run once. Read cases run `MCP_EVAL_ITERATIONS` times (default 10). The `opencode-peer-mcp-evals` project covers config-file and explicit multi-server behaviour. The `opencode-peer-mcp-local-evals` project covers zero-config discovery, including reads that omit the `server` argument when only one server is available.
 
 ## Environment variables
 

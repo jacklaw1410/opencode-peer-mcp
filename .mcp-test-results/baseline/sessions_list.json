@@ -11,7 +11,7 @@
       "pass": true,
       "request": {
         "description": "List sessions on a server.",
-        "scenario": "List sessions on server 'alpha' matching 'peer-mcp-fixture'.",
+        "scenario": "Use sessions_list, not sessions_search, to list sessions on server 'alpha' matching 'peer-mcp-fixture'.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -59,8 +59,8 @@
               {
                 "name": "sessions_list",
                 "arguments": {
-                  "server": "alpha",
-                  "search": "peer-mcp-fixture"
+                  "search": "peer-mcp-fixture",
+                  "server": "alpha"
                 },
                 "status": "expected"
               }
@@ -76,8 +76,8 @@
               {
                 "name": "sessions_list",
                 "arguments": {
-                  "server": "alpha",
-                  "search": "peer-mcp-fixture"
+                  "search": "peer-mcp-fixture",
+                  "server": "alpha"
                 },
                 "status": "expected"
               }

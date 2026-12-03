@@ -39,8 +39,7 @@
               "server": "alpha",
               "session_id": "<session-id>",
               "prompt": "awaited eval check",
-              "wait_for": 10000,
-              "allowed": true
+              "wait_for": 10000
             },
             "status": "expected"
           }

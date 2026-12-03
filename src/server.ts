@@ -62,7 +62,7 @@ export function createMcpServer(service: PeerService): McpServer {
       search: z
         .string()
         .optional()
-        .describe('Substring to match in title or id.'),
+        .describe('Substring to match in the session title.'),
       archived: z.boolean().optional().describe('Include archived sessions.'),
       parent_id: z.string().optional().describe('Filter by parent session id.'),
       cursor: z

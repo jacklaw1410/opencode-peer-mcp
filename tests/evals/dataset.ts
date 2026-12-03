@@ -146,7 +146,8 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       id: 'sessions_list',
       description: 'List sessions on a server.',
       mode: 'mcp_host',
-      scenario: "List sessions on server 'alpha' matching 'peer-mcp-fixture'.",
+      scenario:
+        "Use sessions_list, not sessions_search, to list sessions on server 'alpha' matching 'peer-mcp-fixture'.",
       mcpHostConfig: hostConfig,
       expect: {
         toolsTriggered: {
@@ -159,6 +160,29 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
         },
         toolCallCount: { min: 1, max: 5 },
       },
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'sessions_list_search_is_title_only',
+      description: 'Search sessions by title, not by id.',
+      mode: 'mcp_host',
+      scenario: `Use sessions_list on server 'alpha' with search set to ${alpha}, and do not call any other tools. Report how many sessions match and whether a session id is searchable.`,
+      mcpHostConfig: hostConfig,
+      canonicalAnswer:
+        'No sessions match. The sessions_list search matches session titles only, not session ids.',
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'sessions_list',
+              arguments: { server: 'alpha', search: alpha },
+            },
+          ],
+        },
+        toolCallCount: { min: 1, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
       accuracyThreshold: 0.8,
     },
     {
@@ -474,5 +498,54 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
     name: 'opencode-peer-mcp-evals',
     description: 'LLM evals for OpenCode peer MCP tools.',
     cases: [...standalone, ...multiTool],
+  };
+}
+
+export function buildLocalEvalDataset(state: FixtureState): EvalDataset {
+  const localSession = state.alphaSessionId;
+
+  return {
+    name: 'opencode-peer-mcp-local-evals',
+    description: 'LLM evals for zero-config local OpenCode discovery.',
+    cases: [
+      {
+        id: 'local_servers_list',
+        description:
+          'Discover the implicit local server without a config file.',
+        mode: 'mcp_host',
+        scenario: 'List the OpenCode servers available on this machine.',
+        mcpHostConfig: hostConfig,
+        canonicalAnswer: 'The only available server is local.',
+        expect: {
+          toolsTriggered: { calls: [{ name: 'servers_list', required: true }] },
+          passesJudge: judge('correctness'),
+        },
+        judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+        accuracyThreshold: 0.8,
+      },
+      {
+        id: 'local_session_get_without_server',
+        description: 'Read a session without a server argument.',
+        mode: 'mcp_host',
+        scenario: `Show the session with id ${localSession} on this machine.`,
+        mcpHostConfig: hostConfig,
+        canonicalAnswer: `Session ${localSession} exists. Its title is 'peer-mcp-fixture'.`,
+        expect: {
+          toolsTriggered: {
+            calls: [
+              {
+                name: 'session_get',
+                required: true,
+                arguments: { session_id: localSession, server: undefined },
+              },
+            ],
+          },
+          toolCallCount: { min: 1, max: 3 },
+          passesJudge: judge('correctness'),
+        },
+        judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+        accuracyThreshold: 0.8,
+      },
+    ],
   };
 }

@@ -35,8 +35,8 @@
               "server": "write",
               "session_id": "<session-id>",
               "prompt": "eval workflow check",
-              "allowed": true,
-              "wait_for": 120000
+              "wait_for": 120000,
+              "allowed": true
             },
             "status": "expected"
           },
