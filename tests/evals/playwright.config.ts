@@ -30,6 +30,7 @@ export default defineConfig({
   projects: [
     {
       name: 'opencode-peer-mcp-evals',
+      testIgnore: /local-first\.spec\.ts/,
       use: {
         mcpConfig: {
           transport: 'stdio',
@@ -46,6 +47,27 @@ export default defineConfig({
               process.env.OPENCODE_WRITE_PASSWORD ?? 'write-pass',
             OPENCODE_PEER_MCP_WRITE_ENABLED: 'true',
             OPENCODE_PEER_MCP_AUDIT_LOG: `${EVAL_LAYOUT.root}/audit.log`,
+          },
+        },
+      },
+    },
+    {
+      name: 'opencode-peer-mcp-local-evals',
+      testMatch: /local-first\.spec\.ts/,
+      use: {
+        mcpConfig: {
+          transport: 'stdio',
+          command: 'node',
+          args: [path.resolve(process.cwd(), 'dist/index.js')],
+          env: {
+            ...UNSET_GO_KEYS,
+            // Point at a file that does not exist so discovery, not config,
+            // supplies the implicit local server.
+            OPENCODE_PEER_MCP_CONFIG: `${EVAL_LAYOUT.root}/no-config.yaml`,
+            XDG_STATE_HOME: `${EVAL_LAYOUT.root}/discovery-state`,
+            HOME: `${EVAL_LAYOUT.root}/discovery-home`,
+            OPENCODE_PEER_MCP_LOCAL_URL: '',
+            OPENCODE_PEER_MCP_LOCAL_PASSWORD: '',
           },
         },
       },

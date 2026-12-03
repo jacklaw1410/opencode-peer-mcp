@@ -24,20 +24,15 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (2) is within expected range"
+          "details": "Tool call count (1) is within expected range"
         }
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 0.5,
+      "toolPrecision": 1,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
-          {
-            "name": "servers_list",
-            "arguments": {},
-            "status": "unexpected"
-          },
           {
             "name": "server_get",
             "arguments": {
@@ -66,11 +61,6 @@
                   "server": "alpha"
                 },
                 "status": "expected"
-              },
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
               }
             ],
             "missed": []
@@ -129,43 +119,6 @@
           "isInfrastructureError": false,
           "mcpHostTrace": {
             "calls": [
-              {
-                "name": "server_get",
-                "arguments": {
-                  "server": "alpha"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "server_get",
-                "arguments": {
-                  "server": "alpha"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
               {
                 "name": "server_get",
                 "arguments": {
@@ -219,6 +172,38 @@
                 "arguments": {},
                 "status": "unexpected"
               },
+              {
+                "name": "server_get",
+                "arguments": {
+                  "server": "alpha"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "server_get",
+                "arguments": {
+                  "server": "alpha"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
               {
                 "name": "server_get",
                 "arguments": {
@@ -237,7 +222,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 0.5,
+  "datasetToolPrecision": 1,
   "datasetToolRecall": 1,
-  "datasetToolF1": 0.6666666666666666
+  "datasetToolF1": 1
 }

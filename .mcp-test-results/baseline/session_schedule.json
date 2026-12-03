@@ -24,15 +24,22 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (2) is within expected range"
+          "details": "Tool call count (3) is within expected range"
         }
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 0.5,
+      "toolPrecision": 0.3333333333333333,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
+          {
+            "name": "server_get",
+            "arguments": {
+              "server": "alpha"
+            },
+            "status": "unexpected"
+          },
           {
             "name": "session_get",
             "arguments": {
@@ -60,7 +67,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 0.5,
+  "datasetToolPrecision": 0.3333333333333333,
   "datasetToolRecall": 1,
-  "datasetToolF1": 0.6666666666666666
+  "datasetToolF1": 0.5
 }

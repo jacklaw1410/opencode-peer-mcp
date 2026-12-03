@@ -38,8 +38,7 @@
             "arguments": {
               "server": "write",
               "directory": "<fixture-root>/work",
-              "title": "eval-created-session",
-              "allowed": true
+              "title": "eval-created-session"
             },
             "status": "expected"
           }

@@ -80,10 +80,10 @@
               {
                 "name": "sessions_compare",
                 "arguments": {
-                  "server_a": "alpha",
                   "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
+                  "server_a": "alpha",
+                  "session_b": "<session-id>",
+                  "server_b": "beta"
                 },
                 "status": "expected"
               }
@@ -194,10 +194,10 @@
               {
                 "name": "sessions_compare",
                 "arguments": {
-                  "server_a": "alpha",
                   "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
+                  "server_a": "alpha",
+                  "session_b": "<session-id>",
+                  "server_b": "beta"
                 },
                 "status": "expected"
               }
@@ -210,6 +210,11 @@
           "isInfrastructureError": false,
           "mcpHostTrace": {
             "calls": [
+              {
+                "name": "servers_list",
+                "arguments": {},
+                "status": "unexpected"
+              },
               {
                 "name": "sessions_compare",
                 "arguments": {

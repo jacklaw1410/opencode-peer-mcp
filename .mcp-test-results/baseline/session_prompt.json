@@ -38,8 +38,7 @@
             "arguments": {
               "server": "write",
               "session_id": "<session-id>",
-              "prompt": "hello from eval",
-              "allowed": true
+              "prompt": "hello from eval"
             },
             "status": "expected"
           }
