@@ -66,6 +66,7 @@ Example:
   "session": "ses_123",
   "tool": "session_prompt",
   "allowlistDecision": "writes disabled",
-  "result": "denied"
+  "result": "denied",
+  "created": false
 }
 ```

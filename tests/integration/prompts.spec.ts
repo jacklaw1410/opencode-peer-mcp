@@ -151,6 +151,7 @@ test('session_prompt creates in an explicit directory with creation options and 
     directory,
     title: 'created title',
     agent: 'build',
+    model: { providerID: 'fixture', id: 'fixture-model' },
     wait_for: 10000,
   });
   expect(result.isError).not.toBe(true);
