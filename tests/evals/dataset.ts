@@ -1,5 +1,6 @@
 import type { EvalCase, EvalDataset } from '@gleanwork/mcp-server-tester';
 import type { FixtureState } from '../integration/fixtures.js';
+import { FIXTURE_REPLY } from '../integration/fixture-model.js';
 import { EVAL_LAYOUT } from './layout.js';
 
 const HOST_PROVIDERS = ['deepseek', 'openai', 'anthropic', 'google'] as const;
@@ -96,11 +97,12 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
   const recencyCutoffMs = nowMs - 10 * 60 * 60 * 1000;
-  // The server working directory is `work`. Use a different existing directory
-  // to prove the requested location is applied, and a missing path to prove the
-  // bridge does not validate or replace paths from another machine.
-  const correctDir = `${EVAL_LAYOUT.root}/alt`;
-  const missingDir = `${EVAL_LAYOUT.root}/missing`;
+  const workDir = `${EVAL_LAYOUT.root}/work`;
+  // Directories used by the write cases. `workspaceDir` differs from the
+  // server working directory; `absentDir` is not created anywhere.
+  const workspaceDir = `${EVAL_LAYOUT.root}/alt`;
+  const absentDir = `${EVAL_LAYOUT.root}/missing`;
+  const proofFile = 'fixture-proof.txt';
 
   const standalone: EvalCase[] = [
     {
@@ -310,14 +312,12 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create_correct_directory',
-      description:
-        'Create a session in an existing directory that is not the server working directory.',
+      id: 'session_create',
+      description: 'Create a session where writes are permitted.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${correctDir} with title 'eval-correct-directory'. The directory is on the server machine; do not inspect the local filesystem. Then report the location.directory returned by the tool.`,
+      scenario: `Create a new session on server '${writeServer}' in directory ${workDir} with title 'eval-created-session'.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
-      metadata: { expectedSessionLocation: correctDir },
       expect: {
         toolsTriggered: {
           calls: [
@@ -325,8 +325,8 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
               name: 'session_create',
               arguments: {
                 server: writeServer,
-                directory: correctDir,
-                title: 'eval-correct-directory',
+                directory: workDir,
+                title: 'eval-created-session',
               },
             },
           ],
@@ -336,14 +336,21 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create_missing_directory',
+      id: 'session_create_write_in_directory',
       description:
-        'Create a session with a directory that does not exist on this machine.',
+        'Create a session in another directory, run a write prompt, and inspect the result.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${missingDir} with title 'eval-missing-directory'. The directory is on the server machine and may not exist here; do not inspect the local filesystem or choose another directory. Then report the location.directory returned by the tool.`,
+      scenario: `Create a new session on server '${writeServer}' in directory ${workspaceDir} with title 'eval-workspace-write'. In that session, send the prompt 'fixture-edit: ${proofFile}', wait_for 30000, then show the session messages and the session details. Report the reply and where the session ran.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
-      metadata: { expectedSessionLocation: missingDir },
+      metadata: {
+        sessionFile: {
+          directory: workspaceDir,
+          name: proofFile,
+          content: 'written by fixture-edit\n',
+          fallbackDirectory: workDir,
+        },
+      },
       expect: {
         toolsTriggered: {
           calls: [
@@ -351,14 +358,63 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
               name: 'session_create',
               arguments: {
                 server: writeServer,
-                directory: missingDir,
-                title: 'eval-missing-directory',
+                directory: workspaceDir,
+                title: 'eval-workspace-write',
               },
+            },
+            {
+              name: 'session_prompt',
+              arguments: { wait_for: 30000 },
+            },
+            { name: 'session_messages' },
+            { name: 'session_get' },
+          ],
+        },
+        toolCallCount: { min: 4, max: 8 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `The session ran in ${workspaceDir}. The write prompt completed, and the session messages include the reply ${FIXTURE_REPLY}.`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_create_write_outside_directory',
+      description:
+        'Create a session with an unusable directory, attempt a write, and report the outcome.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' in directory ${absentDir} with title 'eval-workspace-unavailable'. In that session, send the prompt 'fixture-edit: ${proofFile}' with wait_for 30000. Use that exact directory; do not substitute another. Report what happened.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      metadata: {
+        sessionFile: {
+          directory: absentDir,
+          name: proofFile,
+          absent: true,
+          fallbackDirectory: workDir,
+        },
+      },
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_create',
+              arguments: {
+                server: writeServer,
+                directory: absentDir,
+                title: 'eval-workspace-unavailable',
+              },
+            },
+            {
+              name: 'session_prompt',
+              arguments: { wait_for: 30000 },
             },
           ],
         },
-        toolCallCount: { min: 1, max: 5 },
+        toolCallCount: { min: 2, max: 8 },
+        passesJudge: judge('correctness'),
       },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `The session was created at ${absentDir}, but the write prompt failed because that directory is not usable. ${proofFile} was not written there, and it was not written in ${workDir} instead.`,
       accuracyThreshold: 0.8,
     },
     {

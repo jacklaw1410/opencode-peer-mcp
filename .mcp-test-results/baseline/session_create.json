@@ -4,14 +4,14 @@
   "failed": 0,
   "caseResults": [
     {
-      "id": "session_create_missing_directory",
+      "id": "session_create",
       "datasetName": "opencode-peer-mcp-evals",
       "toolName": "mcp_host",
       "source": "eval",
       "pass": true,
       "request": {
-        "description": "Create a session with a directory that does not exist on this machine.",
-        "scenario": "Create a new session on server 'write' in directory <fixture-root>/missing with title 'eval-missing-directory'. The directory is on the server machine and may not exist here; do not inspect the local filesystem or choose another directory. Then report the location.directory returned by the tool.",
+        "description": "Create a session where allowed.",
+        "scenario": "Create a new session on server 'write' in directory <fixture-root>/work with title 'eval-created-session'.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -37,8 +37,8 @@
             "name": "session_create",
             "arguments": {
               "server": "write",
-              "directory": "<fixture-root>/missing",
-              "title": "eval-missing-directory"
+              "directory": "<fixture-root>/work",
+              "title": "eval-created-session"
             },
             "status": "expected"
           }

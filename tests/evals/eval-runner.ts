@@ -1,12 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@gleanwork/mcp-server-tester/fixtures/mcp';
-import {
-  runEvalDataset,
-  type EvalCaseResult,
-  type EvalDataset,
-  type MCPHostSimulationResult,
-} from '@gleanwork/mcp-server-tester';
+import { runEvalDataset, type EvalDataset } from '@gleanwork/mcp-server-tester';
 import { readState, type FixtureState } from '../integration/fixtures.js';
 import { EVAL_LAYOUT } from './layout.js';
 import {
@@ -67,22 +62,34 @@ function baselineFile(id: string): string {
   return path.join(baselineDir, `${id}.json`);
 }
 
-// Tool call arguments repeat the requested directory, so the eval must inspect
-// the tool output to prove the server used it.
-function createdSessionLocation(
-  caseResult: EvalCaseResult,
-): string | undefined {
-  const response = caseResult.response as MCPHostSimulationResult | undefined;
-  const call = response?.toolCalls?.find((c) => c.name === 'session_create');
-  if (typeof call?.output !== 'string') return undefined;
-  try {
-    const parsed = JSON.parse(call.output) as {
-      data?: { location?: { directory?: string } };
-      location?: { directory?: string };
-    };
-    return parsed.data?.location?.directory ?? parsed.location?.directory;
-  } catch {
-    return undefined;
+interface SessionFileExpectation {
+  directory: string;
+  name: string;
+  content?: string;
+  absent?: boolean;
+  fallbackDirectory?: string;
+}
+
+// Cases that write through a session prove the requested directory took effect
+// by checking the file on the server filesystem and rejecting a cwd fallback.
+function assertSessionFile(spec: SessionFileExpectation): void {
+  const target = path.join(spec.directory, spec.name);
+  if (spec.absent) {
+    expect(existsSync(spec.directory), `${spec.directory} must not exist`).toBe(
+      false,
+    );
+    expect(existsSync(target), `${target} must not exist`).toBe(false);
+  } else {
+    expect(existsSync(target), `${target} must exist`).toBe(true);
+    if (spec.content !== undefined) {
+      expect(readFileSync(target, 'utf8'), `${target} content`).toBe(
+        spec.content,
+      );
+    }
+  }
+  if (spec.fallbackDirectory) {
+    const fallback = path.join(spec.fallbackDirectory, spec.name);
+    expect(existsSync(fallback), `${fallback} must not exist`).toBe(false);
   }
 }
 
@@ -214,13 +221,9 @@ export function runEvalCases(
 
       const caseResult = result.caseResults[0];
       if (!caseResult) throw new Error(`No result recorded for ${id}`);
-      const expectedLocation = evalCase.metadata?.expectedSessionLocation;
-      if (typeof expectedLocation === 'string') {
-        expect(
-          createdSessionLocation(caseResult),
-          `${id} session_create location.directory`,
-        ).toBe(expectedLocation);
-      }
+      const sessionFile = evalCase.metadata?.sessionFile as
+        SessionFileExpectation | undefined;
+      if (sessionFile) assertSessionFile(sessionFile);
       const trials = caseResult.iterationResults ?? [];
       const outageCount =
         trials.length > 0
