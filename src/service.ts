@@ -497,17 +497,16 @@ export class PeerService {
     } else {
       targetSessionId = sessionId;
       gate = this.writeGate(server, targetSessionId);
-    }
-
-    if (!gate.allowed) {
-      await this.logPromptAttempt(
-        server.id,
-        targetSessionId,
-        gate.decision,
-        'denied',
-        created,
-      );
-      throw new Error(`Write denied: ${gate.decision}`);
+      if (!gate.allowed) {
+        await this.logPromptAttempt(
+          server.id,
+          targetSessionId,
+          gate.decision,
+          'denied',
+          false,
+        );
+        throw new Error(`Write denied: ${gate.decision}`);
+      }
     }
 
     let response: ActionResponse;
@@ -531,6 +530,7 @@ export class PeerService {
       if (created) {
         throw new Error(
           `Prompt failed for created session ${targetSessionId}: ${result}`,
+          { cause: error },
         );
       }
       throw error;
@@ -571,7 +571,7 @@ export class PeerService {
           message,
           created,
         );
-        throw new Error(message);
+        throw new Error(message, { cause: error });
       }
     }
 
