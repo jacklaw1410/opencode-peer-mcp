@@ -387,6 +387,29 @@ describe('PeerService', () => {
       expect(http.request).toHaveBeenCalled();
       expect(logger.log).toHaveBeenCalled();
     });
+
+    it('sends the directory as the session location', async () => {
+      const http = {
+        request: mock(async () => ({ data: { id: 'created' } })),
+      };
+      const server = { ...servers[0], allowlist: ['create'] };
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+      await service.createSession('local', {
+        directory: '/tmp/work',
+        title: 'probe',
+      });
+      expect(http.request).toHaveBeenCalledWith(server, '/api/session', {
+        method: 'POST',
+        body: {
+          title: 'probe',
+          location: { directory: '/tmp/work' },
+        },
+      });
+    });
   });
 
   describe('interruptSession', () => {
