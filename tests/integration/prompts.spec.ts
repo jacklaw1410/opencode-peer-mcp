@@ -273,7 +273,17 @@ test('the create token authorizes the first prompt but not later prompts to that
   expect(toolText(again)).toContain('Write denied: session not allowlisted');
 });
 
-test('create failure on a non-allowlisted server records __create__ with created:false', async () => {
+test('the create token does not authorize an existing session id "create"', async () => {
+  const result = await callTool(client, 'session_prompt', {
+    server: 'alpha',
+    session_id: 'create',
+    prompt: 'should not reach an existing session',
+  });
+  expect(result.isError).toBe(true);
+  expect(toolText(result)).toContain('Write denied: session not allowlisted');
+});
+
+test('create denial on a non-allowlisted server records __create__ with created:false', async () => {
   const result = await callTool(client, 'session_prompt', {
     server: 'beta',
     prompt: 'should not create',

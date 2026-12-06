@@ -103,7 +103,7 @@ Full parameters and return shapes: [docs/tools.md](https://github.com/jacklaw141
 Writes are disabled by default. To enable them:
 
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
-2. Allowlist target sessions in the config, use `*` for all sessions, or add `create` for `session_create`.
+2. Allowlist target sessions in the config, use `*` for all sessions, or add `create` for `session_create` and for `session_prompt` calls that create a new session.
 
 The implicit `local` server allows all sessions. Configured servers use their own allowlists. No tool argument can bypass an allowlist; only server configuration grants write access.
 

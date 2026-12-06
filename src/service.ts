@@ -141,10 +141,14 @@ export class PeerService {
   private writeGate(
     server: ResolvedServer,
     allowlistEntry: string,
+    kind: 'create' | 'session' = 'session',
   ): PermissionResult {
     const allowlisted =
-      server.allowlist.includes('*') ||
-      server.allowlist.includes(allowlistEntry);
+      kind === 'create'
+        ? server.allowlist.includes('*') || server.allowlist.includes('create')
+        : server.allowlist.includes('*') ||
+          (allowlistEntry !== 'create' &&
+            server.allowlist.includes(allowlistEntry));
     return evaluatePermission({
       globalEnabled: this.writable,
       allowlisted,
@@ -358,7 +362,7 @@ export class PeerService {
     };
   }
 
-  private createSessionRequest(
+  private createRemoteSession(
     server: ResolvedServer,
     params: Record<string, unknown>,
   ): Promise<SessionResponse> {
@@ -378,7 +382,7 @@ export class PeerService {
     params: Record<string, unknown>,
   ): Promise<SessionResponse> {
     const server = this.resolveServer(serverId);
-    const gate = this.writeGate(server, 'create');
+    const gate = this.writeGate(server, 'create', 'create');
     if (!gate.allowed) {
       await this.log(
         server.id,
@@ -391,9 +395,9 @@ export class PeerService {
     }
     let response: SessionResponse;
     try {
-      response = await this.createSessionRequest(server, params);
+      response = await this.createRemoteSession(server, params);
     } catch (error) {
-      const result = `error: ${error instanceof Error ? error.message : String(error)}`;
+      const result = describeError(error);
       await this.log(
         server.id,
         '__create__',
@@ -447,12 +451,11 @@ export class PeerService {
     let gate: PermissionResult;
 
     if (created) {
-      gate = this.writeGate(server, 'create');
+      gate = this.writeGate(server, 'create', 'create');
       if (!gate.allowed) {
-        await this.log(
+        await this.logPromptAttempt(
           server.id,
           '__create__',
-          'session_prompt',
           gate.decision,
           'denied',
           false,
@@ -461,20 +464,18 @@ export class PeerService {
       }
       let sessionResponse: SessionResponse;
       try {
-        sessionResponse = await this.createSessionRequest(server, {
+        sessionResponse = await this.createRemoteSession(server, {
           directory: options.directory,
           title: options.title,
           agent: options.agent,
           model: options.model,
         });
       } catch (error) {
-        const result = `error: ${error instanceof Error ? error.message : String(error)}`;
-        await this.log(
+        await this.logPromptAttempt(
           server.id,
           '__create__',
-          'session_prompt',
           gate.decision,
-          result,
+          describeError(error),
           false,
         );
         throw error;
@@ -483,12 +484,11 @@ export class PeerService {
         const error = new Error(
           'Session creation response did not include an id',
         );
-        await this.log(
+        await this.logPromptAttempt(
           server.id,
           '__create__',
-          'session_prompt',
           gate.decision,
-          `error: ${error.message}`,
+          describeError(error),
           false,
         );
         throw error;
@@ -499,97 +499,128 @@ export class PeerService {
       gate = this.writeGate(server, targetSessionId);
     }
 
-    let result = 'denied';
-    if (gate.allowed) {
+    if (!gate.allowed) {
+      await this.logPromptAttempt(
+        server.id,
+        targetSessionId,
+        gate.decision,
+        'denied',
+        created,
+      );
+      throw new Error(`Write denied: ${gate.decision}`);
+    }
+
+    let response: ActionResponse;
+    try {
+      const text = signPrompt(prompt, options.callerSessionId);
+      response = await this.parsed(
+        actionResponseSchema,
+        server,
+        `/api/session/${encodeURIComponent(targetSessionId)}/prompt`,
+        { method: 'POST', body: { text } },
+      );
+    } catch (error) {
+      const result = describeError(error);
+      await this.logPromptAttempt(
+        server.id,
+        targetSessionId,
+        gate.decision,
+        result,
+        created,
+      );
+      if (created) {
+        throw new Error(
+          `Prompt failed for created session ${targetSessionId}: ${result}`,
+        );
+      }
+      throw error;
+    }
+
+    // Await mode: poll until idle or timeout
+    const waitFor = options.waitFor;
+    if (waitFor && waitFor > 0) {
       try {
-        const text = signPrompt(prompt, options.callerSessionId);
-        const response = await this.parsed(
-          actionResponseSchema,
-          server,
-          `/api/session/${encodeURIComponent(targetSessionId)}/prompt`,
-          { method: 'POST', body: { text } },
+        const { timedOut, message } = await this.waitForPrompt(
+          serverId,
+          targetSessionId,
+          waitFor,
         );
-        result = 'success';
-
-        // Await mode: poll until idle or timeout
-        const waitFor = options.waitFor;
-        if (waitFor && waitFor > 0) {
-          const timeoutMs = Math.min(Math.max(waitFor, 1000), 300000);
-          const deadline = Date.now() + timeoutMs;
-          while (Date.now() < deadline) {
-            const status = await this.getSessionStatus(
-              serverId,
-              targetSessionId,
-            );
-            if (status.status === 'idle') break;
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-          }
-          // Fetch latest messages
-          const messages = await this.getSessionMessages(
-            serverId,
-            targetSessionId,
-            {
-              limit: 5,
-              order: 'desc',
-            },
-          );
-          const assistantMsg = messages.data.find(
-            (m) => m.type === 'assistant',
-          );
-          await this.log(
-            server.id,
-            targetSessionId,
-            'session_prompt',
-            gate.decision,
-            result,
-            created,
-          );
-          return {
-            prompt: response,
-            awaited: true,
-            timed_out: Date.now() >= deadline,
-            message: assistantMsg ?? null,
-            session_id: targetSessionId,
-            created,
-          };
-        }
-
-        await this.log(
+        await this.logPromptAttempt(
           server.id,
           targetSessionId,
-          'session_prompt',
           gate.decision,
-          result,
+          'success',
           created,
         );
-        return { ...response, session_id: targetSessionId, created };
+        return {
+          prompt: response,
+          awaited: true,
+          timed_out: timedOut,
+          message,
+          session_id: targetSessionId,
+          created,
+        };
       } catch (error) {
-        result = `error: ${error instanceof Error ? error.message : String(error)}`;
-        await this.log(
+        const message = created
+          ? `Created session ${targetSessionId}, but waiting failed: ${describeError(error)}`
+          : `Waiting for session ${targetSessionId} failed: ${describeError(error)}`;
+        await this.logPromptAttempt(
           server.id,
           targetSessionId,
-          'session_prompt',
           gate.decision,
-          result,
+          message,
           created,
         );
-        if (created) {
-          throw new Error(
-            `Prompt failed for created session ${targetSessionId}: ${result}`,
-          );
-        }
-        throw error;
+        throw new Error(message);
       }
     }
-    await this.log(
+
+    await this.logPromptAttempt(
       server.id,
       targetSessionId,
-      'session_prompt',
       gate.decision,
+      'success',
+      created,
+    );
+    return { ...response, session_id: targetSessionId, created };
+  }
+
+  private async waitForPrompt(
+    serverId: string | undefined,
+    sessionId: string,
+    waitFor: number,
+  ): Promise<{ timedOut: boolean; message: Message | null }> {
+    const timeoutMs = Math.min(Math.max(waitFor, 1000), 300000);
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const status = await this.getSessionStatus(serverId, sessionId);
+      if (status.status === 'idle') break;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    // Fetch latest messages
+    const messages = await this.getSessionMessages(serverId, sessionId, {
+      limit: 5,
+      order: 'desc',
+    });
+    const assistantMsg = messages.data.find((m) => m.type === 'assistant');
+    return { timedOut: Date.now() >= deadline, message: assistantMsg ?? null };
+  }
+
+  private logPromptAttempt(
+    server: string,
+    session: string,
+    allowlistDecision: string,
+    result: string,
+    created: boolean,
+  ): Promise<void> {
+    return this.log(
+      server,
+      session,
+      'session_prompt',
+      allowlistDecision,
       result,
       created,
     );
-    throw new Error(`Write denied: ${gate.decision}`);
   }
 
   async interruptSession(
@@ -617,7 +648,7 @@ export class PeerService {
         );
         return response;
       } catch (error) {
-        result = `error: ${error instanceof Error ? error.message : String(error)}`;
+        result = describeError(error);
         await this.log(
           server.id,
           sessionId,
@@ -664,6 +695,10 @@ export class PeerService {
     };
     await this.logger.log(entry);
   }
+}
+
+function describeError(error: unknown): string {
+  return `error: ${error instanceof Error ? error.message : String(error)}`;
 }
 
 function parseDelay(input: string): number {

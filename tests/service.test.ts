@@ -474,7 +474,11 @@ describe('PeerService', () => {
       expect(http.request).not.toHaveBeenCalled();
     });
 
-    it('rejects creation options together with session_id', async () => {
+    it.each([
+      ['title', { title: 'nope' }],
+      ['agent', { agent: 'build' }],
+      ['model', { model: { providerID: 'fixture', id: 'fixture-model' } }],
+    ])('rejects %s together with session_id', async (_name, options) => {
       const http = { request: mock() };
       const service = new PeerService({
         servers,
@@ -483,9 +487,7 @@ describe('PeerService', () => {
       });
 
       await expect(
-        service.promptSession('local', 'session-1', 'hello', {
-          title: 'nope',
-        }),
+        service.promptSession('local', 'session-1', 'hello', options),
       ).rejects.toThrow(/create a new session/);
       expect(http.request).not.toHaveBeenCalled();
     });
@@ -539,6 +541,33 @@ describe('PeerService', () => {
         service.promptSession('local', 'session-1', 'hello'),
       ).rejects.toThrow(/Write denied: session not allowlisted/);
       expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('does not let the create token authorize an existing session id "create"', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: http as never,
+        writable: true,
+      });
+
+      await expect(
+        service.promptSession('local', 'create', 'hello'),
+      ).rejects.toThrow(/Write denied: session not allowlisted/);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('allows the existing session id "create" only through the wildcard', async () => {
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [createServer(['*'])],
+        http: http as never,
+        writable: true,
+      });
+
+      const result = await service.promptSession('local', 'create', 'hello');
+
+      expect(result).toMatchObject({ session_id: 'create', created: false });
     });
 
     it('allows an existing session when the allowlist has its id', async () => {
@@ -603,6 +632,32 @@ describe('PeerService', () => {
         '/api/session/created-session/message',
         expect.anything(),
       );
+    });
+
+    it('returns result fields after wait_for on an existing session', async () => {
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [createServer(['session-1'])],
+        http: http as never,
+        writable: true,
+      });
+
+      const result = (await service.promptSession(
+        'local',
+        'session-1',
+        'hello',
+        { waitFor: 1000 },
+      )) as {
+        awaited: boolean;
+        session_id: string;
+        created: boolean;
+        message: unknown;
+      };
+
+      expect(result.awaited).toBe(true);
+      expect(result.session_id).toBe('session-1');
+      expect(result.created).toBe(false);
+      expect(result.message).toMatchObject({ type: 'assistant' });
     });
 
     it('logs one created session_prompt entry and no __create__ entry on success', async () => {
@@ -670,6 +725,71 @@ describe('PeerService', () => {
           session: 'created-session',
           tool: 'session_prompt',
           created: true,
+        }),
+      );
+    });
+
+    it('reports a distinct error when waiting fails after a created prompt succeeds', async () => {
+      const request = mock(async (_server: unknown, path: string) => {
+        if (path === '/api/session') {
+          return { data: { id: 'created-session' } };
+        }
+        if (path.endsWith('/prompt')) {
+          return { data: { id: 'msg-1' } };
+        }
+        throw new Error('wait boom');
+      });
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: { request } as never,
+        writable: true,
+        logger: logger as never,
+      });
+
+      await expect(
+        service.promptSession('local', undefined, 'hello', { waitFor: 1000 }),
+      ).rejects.toThrow(
+        /Created session created-session, but waiting failed: error: wait boom/,
+      );
+
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: 'created-session',
+          tool: 'session_prompt',
+          created: true,
+          result:
+            'Created session created-session, but waiting failed: error: wait boom',
+        }),
+      );
+    });
+
+    it('logs __create__ when the create response has no id', async () => {
+      const http = {
+        request: mock(async (_server: unknown, path: string) =>
+          path === '/api/session' ? { data: {} } : { data: { id: 'msg-1' } },
+        ),
+      };
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: http as never,
+        writable: true,
+        logger: logger as never,
+      });
+
+      await expect(
+        service.promptSession('local', undefined, 'hello'),
+      ).rejects.toThrow(/did not include an id/);
+
+      expect(http.request).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: '__create__',
+          tool: 'session_prompt',
+          created: false,
+          result: 'error: Session creation response did not include an id',
         }),
       );
     });
