@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0](https://github.com/jacklaw1410/opencode-peer-mcp/compare/v0.2.0...v0.3.0) (2026-12-06)
+
+### ⚠ BREAKING CHANGES
+
+- callers can no longer pass `allowed: true` to bypass the server allowlist. Configured servers must list the session id or `*`.
+
+  - test: remove cases for deleted allowed argument
+
+  ***
+
+### Features
+
+- sign outgoing peer prompts ([#72](https://github.com/jacklaw1410/opencode-peer-mcp/issues/72)) ([fdc03f7](https://github.com/jacklaw1410/opencode-peer-mcp/commit/fdc03f7d12639ef1640ee96e1c9d5ce1f3c2999f))
+
+### Bug Fixes
+
+- remove caller write override from write tools ([#76](https://github.com/jacklaw1410/opencode-peer-mcp/issues/76))
+- state sessions_list search matches titles only ([#74](https://github.com/jacklaw1410/opencode-peer-mcp/issues/74)) ([acd1429](https://github.com/jacklaw1410/opencode-peer-mcp/commit/acd14290f1ae2cc6d9887b99ed4b57d2ad5f83c9)), closes [#71](https://github.com/jacklaw1410/opencode-peer-mcp/issues/71)
+
 ## [0.2.0](https://github.com/jacklaw1410/opencode-peer-mcp/compare/v0.1.0...v0.2.0) (2026-12-01)
 
 ### Features
