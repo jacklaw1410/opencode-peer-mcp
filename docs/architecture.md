@@ -46,9 +46,9 @@ A session is addressed as `server_id` plus `session_id`. Tools carry the server 
 Writes are disabled by default. A write executes only when:
 
 1. `OPENCODE_PEER_MCP_WRITE_ENABLED=true`; and
-2. the target session is in the server allowlist, the allowlist contains `*`, or the caller passes `allowed: true`.
+2. the target session is in the server allowlist, or the allowlist contains `*`.
 
-`session_create` uses the literal allowlist entry `create`; `*` covers create as well. `allowed` is a caller-supplied argument that bypasses the allowlist, so the allowlist is not a security boundary against clients that can supply it.
+`session_create` uses the literal allowlist entry `create`; `*` covers create as well. The implicit `local` server uses `*`, so it allows every session. No tool argument can override the allowlist; only server configuration grants write access.
 
 `session_schedule` checks permission when the timer is registered. The timer callback does not re-check permission; disabling writes or editing the allowlist afterwards does not cancel a queued prompt. An invalid `delay` throws before any audit entry is written.
 

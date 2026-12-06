@@ -307,7 +307,7 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
     },
     {
       id: 'session_create',
-      description: 'Create a session where allowed.',
+      description: 'Create a session where writes are permitted.',
       mode: 'mcp_host',
       scenario: `Create a new session on server '${writeServer}' in directory ${workDir} with title 'eval-created-session'.`,
       mcpHostConfig: hostConfig,

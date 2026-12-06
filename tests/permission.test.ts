@@ -7,7 +7,6 @@ describe('evaluatePermission', () => {
       evaluatePermission({
         globalEnabled: true,
         allowlisted: true,
-        explicitAllow: false,
       }),
     ).toEqual({
       allowed: true,
@@ -20,7 +19,6 @@ describe('evaluatePermission', () => {
       evaluatePermission({
         globalEnabled: false,
         allowlisted: true,
-        explicitAllow: true,
       }),
     ).toEqual({
       allowed: false,
@@ -33,7 +31,6 @@ describe('evaluatePermission', () => {
       evaluatePermission({
         globalEnabled: true,
         allowlisted: false,
-        explicitAllow: false,
       }),
     ).toEqual({
       allowed: false,

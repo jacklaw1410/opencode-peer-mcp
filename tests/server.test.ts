@@ -51,6 +51,18 @@ describe('createMcpServer', () => {
       'session_schedule',
     ]);
 
+    for (const name of [
+      'session_create',
+      'session_prompt',
+      'session_interrupt',
+      'session_schedule',
+    ]) {
+      const tool = tools.tools.find((item) => item.name === name);
+      expect(Object.keys(tool?.inputSchema.properties ?? {})).not.toContain(
+        'allowed',
+      );
+    }
+
     const result = await client.callTool({
       name: 'servers_list',
       arguments: {},

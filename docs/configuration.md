@@ -78,6 +78,6 @@ Server-addressed tools accept an optional `server` argument:
 To allow writes:
 
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
-2. Allow the target session: configured servers use their allowlist (`*` allows all, `create` allows session creation); the implicit `local` server allows all sessions. Each write tool also accepts `allowed: true`.
+2. Allow the target session: configured servers use their allowlist (`*` allows all, `create` allows session creation); the implicit `local` server allows all sessions.
 
-`allowed: true` is caller-supplied and bypasses the allowlist, so the allowlist is not a security boundary against clients that can set it. Denied writes are recorded in the audit log and return an error to the MCP client.
+No tool argument can bypass the allowlist. Denied writes are recorded in the audit log and return an error to the MCP client.

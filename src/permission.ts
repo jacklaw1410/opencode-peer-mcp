@@ -1,7 +1,6 @@
 export interface PermissionInput {
   globalEnabled: boolean;
   allowlisted: boolean;
-  explicitAllow: boolean;
 }
 
 export interface PermissionResult {
@@ -13,7 +12,7 @@ export function evaluatePermission(input: PermissionInput): PermissionResult {
   if (!input.globalEnabled) {
     return { allowed: false, decision: 'writes disabled' };
   }
-  if (input.allowlisted || input.explicitAllow) {
+  if (input.allowlisted) {
     return { allowed: true, decision: 'allowed' };
   }
   return { allowed: false, decision: 'session not allowlisted' };

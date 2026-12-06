@@ -290,10 +290,6 @@ export function createMcpServer(service: PeerService): McpServer {
           variant: z.string().optional().describe('Model variant.'),
         })
         .optional(),
-      allowed: z
-        .boolean()
-        .optional()
-        .describe('Allow write operations (gated).'),
     },
     {
       readOnlyHint: false,
@@ -301,14 +297,15 @@ export function createMcpServer(service: PeerService): McpServer {
       idempotentHint: false,
       openWorldHint: false,
     },
-    async ({ server, directory, title, agent, model, allowed }) => {
+    async ({ server, directory, title, agent, model }) => {
       try {
         return jsonResult(
-          await service.createSession(
-            server,
-            { directory, title, agent, model },
-            { allowed },
-          ),
+          await service.createSession(server, {
+            directory,
+            title,
+            agent,
+            model,
+          }),
         );
       } catch (error) {
         return errorResult(error);
@@ -332,10 +329,6 @@ export function createMcpServer(service: PeerService): McpServer {
         .describe(
           'Wait up to this many milliseconds for the remote session to complete, then return its response. Null/omitted returns immediately.',
         ),
-      allowed: z
-        .boolean()
-        .optional()
-        .describe('Allow write operations (gated).'),
     },
     {
       readOnlyHint: false,
@@ -343,11 +336,10 @@ export function createMcpServer(service: PeerService): McpServer {
       idempotentHint: false,
       openWorldHint: false,
     },
-    async ({ server, session_id, prompt, wait_for, allowed }, extra) => {
+    async ({ server, session_id, prompt, wait_for }, extra) => {
       try {
         return jsonResult(
           await service.promptSession(server, session_id, prompt, {
-            allowed,
             waitFor: wait_for ?? null,
             callerSessionId: readCallerSessionId(extra._meta),
           }),
@@ -364,10 +356,6 @@ export function createMcpServer(service: PeerService): McpServer {
     {
       server: serverArg,
       session_id: z.string().min(1).describe('Session id on that server.'),
-      allowed: z
-        .boolean()
-        .optional()
-        .describe('Allow write operations (gated).'),
     },
     {
       readOnlyHint: false,
@@ -375,11 +363,9 @@ export function createMcpServer(service: PeerService): McpServer {
       idempotentHint: false,
       openWorldHint: false,
     },
-    async ({ server, session_id, allowed }) => {
+    async ({ server, session_id }) => {
       try {
-        return jsonResult(
-          await service.interruptSession(server, session_id, { allowed }),
-        );
+        return jsonResult(await service.interruptSession(server, session_id));
       } catch (error) {
         return errorResult(error);
       }
@@ -402,10 +388,6 @@ export function createMcpServer(service: PeerService): McpServer {
         .describe(
           'When to fire: a duration like "30s", "5m", "1h", "90s", "2m30s" or an ISO timestamp like "2026-11-22T13:00:00". Max 1 hour.',
         ),
-      allowed: z
-        .boolean()
-        .optional()
-        .describe('Allow write operations (gated).'),
     },
     {
       readOnlyHint: false,
@@ -413,11 +395,10 @@ export function createMcpServer(service: PeerService): McpServer {
       idempotentHint: false,
       openWorldHint: false,
     },
-    async ({ server, session_id, prompt, delay, allowed }, extra) => {
+    async ({ server, session_id, prompt, delay }, extra) => {
       try {
         return jsonResult(
           await service.schedulePrompt(server, session_id, prompt, delay, {
-            allowed,
             callerSessionId: readCallerSessionId(extra._meta),
           }),
         );
