@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { callTool, connectClient, toolText } from './client.js';
-import { readState } from './fixtures.js';
+import { ROOT, readState } from './fixtures.js';
 
 const state = readState();
 
@@ -32,6 +32,20 @@ test('session_get returns the fixture session', async () => {
   expect(toolText(result)).toContain(state.alphaSessionId);
 });
 
+test('session_create places the session in the requested directory', async () => {
+  const directory = `${ROOT}/alt`;
+  const result = await callTool(client, 'session_create', {
+    server: 'alpha',
+    directory,
+    title: 'location-fixture',
+  });
+  expect(result.isError).not.toBe(true);
+  const body = JSON.parse(toolText(result)) as {
+    data?: { location?: { directory?: string } };
+  };
+  expect(body.data?.location?.directory).toBe(directory);
+});
+
 test('sessions_search spans both servers', async () => {
   const result = await callTool(client, 'sessions_search', {
     query: 'peer-mcp-fixture',
@@ -60,6 +74,20 @@ test('sessions_compare returns both sessions', async () => {
   expect(result.isError).not.toBe(true);
   expect(toolText(result)).toContain('alpha');
   expect(toolText(result)).toContain('beta');
+});
+
+test('session_create does not fall back when the directory does not exist', async () => {
+  const directory = `${ROOT}/missing`;
+  const result = await callTool(client, 'session_create', {
+    server: 'alpha',
+    directory,
+    title: 'missing-location-fixture',
+  });
+  expect(result.isError).not.toBe(true);
+  const body = JSON.parse(toolText(result)) as {
+    data?: { location?: { directory?: string } };
+  };
+  expect(body.data?.location?.directory).toBe(directory);
 });
 
 test('session_status reports both fixture sessions as idle', async () => {

@@ -363,6 +363,11 @@ export class PeerService {
       );
       throw new Error(`Write denied: ${gate.decision}`);
     }
+    const { directory, ...rest } = params;
+    // The session API places sessions by location.directory; a top-level
+    // directory field is ignored and the session lands in the server cwd.
+    const body =
+      directory === undefined ? rest : { ...rest, location: { directory } };
     let response: SessionResponse;
     try {
       response = await this.parsed(
@@ -371,7 +376,7 @@ export class PeerService {
         '/api/session',
         {
           method: 'POST',
-          body: params,
+          body,
         },
       );
     } catch (error) {

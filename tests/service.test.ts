@@ -387,6 +387,30 @@ describe('PeerService', () => {
       expect(http.request).toHaveBeenCalled();
       expect(logger.log).toHaveBeenCalled();
     });
+
+    it('sends a missing directory as the session location', async () => {
+      const http = {
+        request: mock(async () => ({ data: { id: 'created' } })),
+      };
+      const server = { ...servers[0], allowlist: ['create'] };
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+      const directory = '/tmp/opencode/missing-directory';
+      await service.createSession('local', {
+        directory,
+        title: 'probe',
+      });
+      expect(http.request).toHaveBeenCalledWith(server, '/api/session', {
+        method: 'POST',
+        body: {
+          title: 'probe',
+          location: { directory },
+        },
+      });
+    });
   });
 
   describe('interruptSession', () => {
