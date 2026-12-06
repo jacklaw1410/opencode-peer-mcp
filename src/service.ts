@@ -24,7 +24,14 @@ export interface AwaitedPrompt {
   awaited: true;
   timed_out: boolean;
   message: Message | null;
+  session_id: string;
+  created: boolean;
 }
+
+export type PromptResult = Record<string, unknown> & {
+  session_id: string;
+  created: boolean;
+};
 
 export interface PeerServiceOptions {
   servers: ResolvedServer[];
@@ -72,6 +79,10 @@ export interface PromptSignatureOptions {
 
 export interface PromptOptions extends PromptSignatureOptions {
   waitFor?: number | null;
+  directory?: string;
+  title?: string;
+  agent?: string;
+  model?: Record<string, unknown>;
 }
 
 export class PeerService {
@@ -347,6 +358,21 @@ export class PeerService {
     };
   }
 
+  private createSessionRequest(
+    server: ResolvedServer,
+    params: Record<string, unknown>,
+  ): Promise<SessionResponse> {
+    const { directory, ...rest } = params;
+    // The session API places sessions by location.directory; a top-level
+    // directory field is ignored and the session lands in the server cwd.
+    const body =
+      directory === undefined ? rest : { ...rest, location: { directory } };
+    return this.parsed(sessionResponseSchema, server, '/api/session', {
+      method: 'POST',
+      body,
+    });
+  }
+
   async createSession(
     serverId: string | undefined,
     params: Record<string, unknown>,
@@ -363,22 +389,9 @@ export class PeerService {
       );
       throw new Error(`Write denied: ${gate.decision}`);
     }
-    const { directory, ...rest } = params;
-    // The session API places sessions by location.directory; a top-level
-    // directory field is ignored and the session lands in the server cwd.
-    const body =
-      directory === undefined ? rest : { ...rest, location: { directory } };
     let response: SessionResponse;
     try {
-      response = await this.parsed(
-        sessionResponseSchema,
-        server,
-        '/api/session',
-        {
-          method: 'POST',
-          body,
-        },
-      );
+      response = await this.createSessionRequest(server, params);
     } catch (error) {
       const result = `error: ${error instanceof Error ? error.message : String(error)}`;
       await this.log(
@@ -400,14 +413,92 @@ export class PeerService {
     return response;
   }
 
+  private validatePromptArguments(
+    sessionId: string | undefined,
+    options: PromptOptions,
+  ): void {
+    if (sessionId !== undefined && options.directory !== undefined) {
+      throw new Error(
+        'session_id and directory cannot be used together; directory creates a new session.',
+      );
+    }
+    if (
+      sessionId !== undefined &&
+      (options.title !== undefined ||
+        options.agent !== undefined ||
+        options.model !== undefined)
+    ) {
+      throw new Error(
+        'title, agent, and model create a new session; omit session_id to use them.',
+      );
+    }
+  }
+
   async promptSession(
     serverId: string | undefined,
-    sessionId: string,
+    sessionId: string | undefined,
     prompt: string,
     options: PromptOptions = {},
-  ): Promise<ActionResponse | AwaitedPrompt> {
+  ): Promise<PromptResult | AwaitedPrompt> {
+    this.validatePromptArguments(sessionId, options);
     const server = this.resolveServer(serverId);
-    const gate = this.writeGate(server, sessionId);
+    const created = sessionId === undefined;
+    let targetSessionId: string;
+    let gate: PermissionResult;
+
+    if (created) {
+      gate = this.writeGate(server, 'create');
+      if (!gate.allowed) {
+        await this.log(
+          server.id,
+          '__create__',
+          'session_prompt',
+          gate.decision,
+          'denied',
+          false,
+        );
+        throw new Error(`Write denied: ${gate.decision}`);
+      }
+      let sessionResponse: SessionResponse;
+      try {
+        sessionResponse = await this.createSessionRequest(server, {
+          directory: options.directory,
+          title: options.title,
+          agent: options.agent,
+          model: options.model,
+        });
+      } catch (error) {
+        const result = `error: ${error instanceof Error ? error.message : String(error)}`;
+        await this.log(
+          server.id,
+          '__create__',
+          'session_prompt',
+          gate.decision,
+          result,
+          false,
+        );
+        throw error;
+      }
+      if (!sessionResponse.data.id) {
+        const error = new Error(
+          'Session creation response did not include an id',
+        );
+        await this.log(
+          server.id,
+          '__create__',
+          'session_prompt',
+          gate.decision,
+          `error: ${error.message}`,
+          false,
+        );
+        throw error;
+      }
+      targetSessionId = sessionResponse.data.id;
+    } else {
+      targetSessionId = sessionId;
+      gate = this.writeGate(server, targetSessionId);
+    }
+
     let result = 'denied';
     if (gate.allowed) {
       try {
@@ -415,7 +506,7 @@ export class PeerService {
         const response = await this.parsed(
           actionResponseSchema,
           server,
-          `/api/session/${encodeURIComponent(sessionId)}/prompt`,
+          `/api/session/${encodeURIComponent(targetSessionId)}/prompt`,
           { method: 'POST', body: { text } },
         );
         result = 'success';
@@ -426,59 +517,77 @@ export class PeerService {
           const timeoutMs = Math.min(Math.max(waitFor, 1000), 300000);
           const deadline = Date.now() + timeoutMs;
           while (Date.now() < deadline) {
-            const status = await this.getSessionStatus(serverId, sessionId);
+            const status = await this.getSessionStatus(
+              serverId,
+              targetSessionId,
+            );
             if (status.status === 'idle') break;
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
           // Fetch latest messages
-          const messages = await this.getSessionMessages(serverId, sessionId, {
-            limit: 5,
-            order: 'desc',
-          });
+          const messages = await this.getSessionMessages(
+            serverId,
+            targetSessionId,
+            {
+              limit: 5,
+              order: 'desc',
+            },
+          );
           const assistantMsg = messages.data.find(
             (m) => m.type === 'assistant',
           );
           await this.log(
             server.id,
-            sessionId,
+            targetSessionId,
             'session_prompt',
             gate.decision,
             result,
+            created,
           );
           return {
             prompt: response,
             awaited: true,
             timed_out: Date.now() >= deadline,
             message: assistantMsg ?? null,
+            session_id: targetSessionId,
+            created,
           };
         }
 
         await this.log(
           server.id,
-          sessionId,
+          targetSessionId,
           'session_prompt',
           gate.decision,
           result,
+          created,
         );
-        return response;
+        return { ...response, session_id: targetSessionId, created };
       } catch (error) {
         result = `error: ${error instanceof Error ? error.message : String(error)}`;
         await this.log(
           server.id,
-          sessionId,
+          targetSessionId,
           'session_prompt',
           gate.decision,
           result,
+          created,
         );
+        if (created) {
+          throw new Error(
+            `Prompt failed for created session ${targetSessionId}: ${result}`,
+          );
+        }
         throw error;
       }
     }
     await this.log(
       server.id,
-      sessionId,
+      targetSessionId,
       'session_prompt',
       gate.decision,
       result,
+      created,
     );
     throw new Error(`Write denied: ${gate.decision}`);
   }
@@ -535,6 +644,7 @@ export class PeerService {
     tool: string,
     allowlistDecision: string,
     result: string,
+    created?: boolean,
   ): Promise<void> {
     const level =
       result === 'success'
@@ -550,6 +660,7 @@ export class PeerService {
       tool,
       allowlistDecision,
       result,
+      ...(created === undefined ? {} : { created }),
     };
     await this.logger.log(entry);
   }

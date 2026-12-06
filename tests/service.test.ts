@@ -355,6 +355,349 @@ describe('PeerService', () => {
     });
   });
 
+  describe('promptSession create-and-prompt', () => {
+    function createServer(allowlist: string[] = ['create']): ResolvedServer {
+      return { ...servers[0], allowlist };
+    }
+
+    function httpFor(
+      options: { createFails?: boolean; promptFails?: boolean } = {},
+    ) {
+      const request = mock(async (_server: unknown, path: string) => {
+        if (path === '/api/session') {
+          if (options.createFails) throw new Error('create boom');
+          return { data: { id: 'created-session' } };
+        }
+        if (path.endsWith('/prompt')) {
+          if (options.promptFails) throw new Error('prompt boom');
+          return { data: { id: 'msg-1' }, extra: 'kept' };
+        }
+        if (path.includes('/message')) {
+          return {
+            data: [
+              {
+                type: 'assistant',
+                content: [{ type: 'text', text: 'done' }],
+              },
+            ],
+          };
+        }
+        return { data: { time: { busy: 1, idle: 2 } } };
+      });
+      return { request };
+    }
+
+    it('creates at the server default directory when none is given', async () => {
+      const server = createServer();
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+
+      const result = await service.promptSession('local', undefined, 'hello');
+
+      expect(http.request).toHaveBeenNthCalledWith(1, server, '/api/session', {
+        method: 'POST',
+        body: {},
+      });
+      expect(http.request).toHaveBeenNthCalledWith(
+        2,
+        server,
+        '/api/session/created-session/prompt',
+        {
+          method: 'POST',
+          body: { text: 'hello\n\n[opencode-peer-mcp]' },
+        },
+      );
+      expect(result).toMatchObject({
+        session_id: 'created-session',
+        created: true,
+      });
+    });
+
+    it('places the new session in an explicit directory', async () => {
+      const server = createServer();
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+
+      await service.promptSession('local', undefined, 'hello', {
+        directory: '/tmp/work',
+      });
+
+      expect(http.request).toHaveBeenNthCalledWith(1, server, '/api/session', {
+        method: 'POST',
+        body: { location: { directory: '/tmp/work' } },
+      });
+    });
+
+    it('passes title, agent, and model as creation options', async () => {
+      const server = createServer();
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+      const model = { providerID: 'fixture', id: 'fixture-model' };
+
+      await service.promptSession('local', undefined, 'hello', {
+        title: 'new title',
+        agent: 'build',
+        model,
+      });
+
+      expect(http.request).toHaveBeenNthCalledWith(1, server, '/api/session', {
+        method: 'POST',
+        body: { title: 'new title', agent: 'build', model },
+      });
+    });
+
+    it('rejects session_id and directory together', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers,
+        http: http as never,
+        writable: true,
+      });
+
+      await expect(
+        service.promptSession('local', 'session-1', 'hello', {
+          directory: '/tmp/work',
+        }),
+      ).rejects.toThrow(/session_id and directory/);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('rejects creation options together with session_id', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers,
+        http: http as never,
+        writable: true,
+      });
+
+      await expect(
+        service.promptSession('local', 'session-1', 'hello', {
+          title: 'nope',
+        }),
+      ).rejects.toThrow(/create a new session/);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('allows create when the allowlist has the create token', async () => {
+      const server = createServer(['create']);
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+
+      await service.promptSession('local', undefined, 'hello');
+
+      expect(http.request).toHaveBeenCalledTimes(2);
+    });
+
+    it('denies create when the allowlist lacks the create token', async () => {
+      const http = { request: mock() };
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [createServer(['session-1'])],
+        http: http as never,
+        writable: true,
+        logger: logger as never,
+      });
+
+      await expect(
+        service.promptSession('local', undefined, 'hello'),
+      ).rejects.toThrow(/Write denied: session not allowlisted/);
+      expect(http.request).not.toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: '__create__',
+          created: false,
+          result: 'denied',
+        }),
+      );
+    });
+
+    it('does not treat the create token as authorization for an existing session', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: http as never,
+        writable: true,
+      });
+
+      await expect(
+        service.promptSession('local', 'session-1', 'hello'),
+      ).rejects.toThrow(/Write denied: session not allowlisted/);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('allows an existing session when the allowlist has its id', async () => {
+      const server = createServer(['session-1']);
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+
+      const result = await service.promptSession('local', 'session-1', 'hello');
+
+      expect(http.request).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({
+        session_id: 'session-1',
+        created: false,
+      });
+    });
+
+    it('keeps the immediate response payload and adds result fields', async () => {
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [createServer(['session-1'])],
+        http: http as never,
+        writable: true,
+      });
+
+      const result = await service.promptSession('local', 'session-1', 'hello');
+
+      expect(result).toEqual({
+        data: { id: 'msg-1' },
+        extra: 'kept',
+        session_id: 'session-1',
+        created: false,
+      });
+    });
+
+    it('returns created session fields after wait_for', async () => {
+      const http = httpFor();
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: http as never,
+        writable: true,
+      });
+
+      const result = (await service.promptSession('local', undefined, 'hello', {
+        waitFor: 1000,
+      })) as {
+        awaited: boolean;
+        session_id: string;
+        created: boolean;
+        message: unknown;
+      };
+
+      expect(result.awaited).toBe(true);
+      expect(result.session_id).toBe('created-session');
+      expect(result.created).toBe(true);
+      expect(result.message).toMatchObject({ type: 'assistant' });
+      expect(http.request).toHaveBeenCalledWith(
+        expect.anything(),
+        '/api/session/created-session/message',
+        expect.anything(),
+      );
+    });
+
+    it('logs one created session_prompt entry and no __create__ entry on success', async () => {
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: httpFor() as never,
+        writable: true,
+        logger: logger as never,
+      });
+
+      await service.promptSession('local', undefined, 'hello');
+
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: 'created-session',
+          tool: 'session_prompt',
+          created: true,
+          result: 'success',
+        }),
+      );
+    });
+
+    it('logs __create__ with created:false when creation fails', async () => {
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: httpFor({ createFails: true }) as never,
+        writable: true,
+        logger: logger as never,
+      });
+
+      await expect(
+        service.promptSession('local', undefined, 'hello'),
+      ).rejects.toThrow(/create boom/);
+
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: '__create__',
+          tool: 'session_prompt',
+          created: false,
+          result: 'error: create boom',
+        }),
+      );
+    });
+
+    it('includes the created session id when the prompt fails', async () => {
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: httpFor({ promptFails: true }) as never,
+        writable: true,
+        logger: logger as never,
+      });
+
+      await expect(
+        service.promptSession('local', undefined, 'hello'),
+      ).rejects.toThrow(/created-session/);
+
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: 'created-session',
+          tool: 'session_prompt',
+          created: true,
+        }),
+      );
+    });
+
+    it('denies create with __create__ audit when writes are disabled', async () => {
+      const http = { request: mock() };
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [createServer(['create'])],
+        http: http as never,
+        writable: false,
+        logger: logger as never,
+      });
+
+      await expect(
+        service.promptSession('local', undefined, 'hello'),
+      ).rejects.toThrow(/Write denied: writes disabled/);
+      expect(http.request).not.toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: '__create__',
+          created: false,
+          result: 'denied',
+        }),
+      );
+    });
+  });
+
   describe('createSession', () => {
     it('denies create when the gate is closed', async () => {
       const http = { request: mock() };

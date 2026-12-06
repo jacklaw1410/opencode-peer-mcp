@@ -11,6 +11,7 @@ export interface LogEntry {
   tool: string;
   allowlistDecision: string;
   result: string;
+  created?: boolean;
 }
 
 export class Logger {
