@@ -76,6 +76,20 @@ test('sessions_compare returns both sessions', async () => {
   expect(toolText(result)).toContain('beta');
 });
 
+test('session_create does not fall back when the directory does not exist', async () => {
+  const directory = `${ROOT}/missing`;
+  const result = await callTool(client, 'session_create', {
+    server: 'alpha',
+    directory,
+    title: 'missing-location-fixture',
+  });
+  expect(result.isError).not.toBe(true);
+  const body = JSON.parse(toolText(result)) as {
+    data?: { location?: { directory?: string } };
+  };
+  expect(body.data?.location?.directory).toBe(directory);
+});
+
 test('session_status reports both fixture sessions as idle', async () => {
   for (const [server, sessionId] of [
     ['alpha', state.alphaSessionId],
