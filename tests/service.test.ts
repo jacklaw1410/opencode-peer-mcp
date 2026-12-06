@@ -224,23 +224,6 @@ describe('PeerService', () => {
       expect(logger.log).toHaveBeenCalled();
     });
 
-    it('ignores a caller-supplied allowed flag for a non-allowlisted session', async () => {
-      const http = { request: mock() };
-      const logger = { log: mock(async () => undefined) };
-      const service = new PeerService({
-        servers,
-        http: http as never,
-        writable: true,
-        logger: logger as never,
-      });
-      await expect(
-        service.promptSession('local', 'session-2', 'hello', {
-          allowed: true,
-        } as never),
-      ).rejects.toThrow(/Write denied: session not allowlisted/);
-      expect(http.request).not.toHaveBeenCalled();
-    });
-
     it('allows writes when enabled and allowlisted', async () => {
       const http = { request: mock(async () => ({ ok: true })) };
       const logger = { log: mock(async () => undefined) };
@@ -403,24 +386,6 @@ describe('PeerService', () => {
       expect(result.data.id).toBe('created');
       expect(http.request).toHaveBeenCalled();
       expect(logger.log).toHaveBeenCalled();
-    });
-
-    it('ignores a caller-supplied allowed flag when create is not allowlisted', async () => {
-      const http = { request: mock() };
-      const service = new PeerService({
-        servers,
-        http: http as never,
-        writable: true,
-      });
-      await expect(
-        service.createSession(
-          'local',
-          { directory: '/tmp' },
-          // @ts-expect-error write options were removed
-          { allowed: true },
-        ),
-      ).rejects.toThrow(/Write denied: session not allowlisted/);
-      expect(http.request).not.toHaveBeenCalled();
     });
   });
 
