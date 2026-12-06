@@ -96,7 +96,11 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
   const recencyCutoffMs = nowMs - 10 * 60 * 60 * 1000;
-  const workDir = `${EVAL_LAYOUT.root}/work`;
+  // The server working directory is `work`. Use a different existing directory
+  // to prove the requested location is applied, and a missing path to prove the
+  // bridge does not validate or replace paths from another machine.
+  const correctDir = `${EVAL_LAYOUT.root}/alt`;
+  const missingDir = `${EVAL_LAYOUT.root}/missing`;
 
   const standalone: EvalCase[] = [
     {
@@ -306,12 +310,14 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create',
-      description: 'Create a session where writes are permitted.',
+      id: 'session_create_correct_directory',
+      description:
+        'Create a session in an existing directory that is not the server working directory.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${workDir} with title 'eval-created-session'.`,
+      scenario: `Create a new session on server '${writeServer}' in directory ${correctDir} with title 'eval-correct-directory'. The directory is on the server machine; do not inspect the local filesystem. Then report the location.directory returned by the tool.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
+      metadata: { expectedSessionLocation: correctDir },
       expect: {
         toolsTriggered: {
           calls: [
@@ -319,8 +325,34 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
               name: 'session_create',
               arguments: {
                 server: writeServer,
-                directory: workDir,
-                title: 'eval-created-session',
+                directory: correctDir,
+                title: 'eval-correct-directory',
+              },
+            },
+          ],
+        },
+        toolCallCount: { min: 1, max: 5 },
+      },
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_create_missing_directory',
+      description:
+        'Create a session with a directory that does not exist on this machine.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' in directory ${missingDir} with title 'eval-missing-directory'. The directory is on the server machine and may not exist here; do not inspect the local filesystem or choose another directory. Then report the location.directory returned by the tool.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      metadata: { expectedSessionLocation: missingDir },
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_create',
+              arguments: {
+                server: writeServer,
+                directory: missingDir,
+                title: 'eval-missing-directory',
               },
             },
           ],
