@@ -322,8 +322,7 @@ export async function startFixtures(
       `    url: http://127.0.0.1:${servers[2].port}`,
       '    password_env: OPENCODE_WRITE_PASSWORD',
       '    allowlist:',
-      `      - '${writeId}'`,
-      "      - 'create'",
+      "      - '*'",
       '',
     ].join('\n');
     await writeFile(`${layout.root}/servers.yaml`, yaml, 'utf8');

@@ -1,0 +1,91 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_create_write_in_directory",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Create a session in another directory, run a write prompt, and inspect the result.",
+        "scenario": "Create a new session on server 'write' in directory <fixture-root>/alt with title 'eval-workspace-write'. In that session, send the prompt 'fixture-edit: fixture-proof.txt', wait_for 30000, then show the session messages and the session details. Report the reply and where the session ran.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (4) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The response correctly reports that the session ran in <fixture-root>/alt, the prompt completed without timing out, the session messages include the reply FIXTURE_REPLY, and it provides accurate session details and message chronology. No factual errors relative to the reference.",
+          "judgeName": "correctness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 1,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_create",
+            "arguments": {
+              "server": "write",
+              "directory": "<fixture-root>/alt",
+              "title": "eval-workspace-write"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "prompt": "fixture-edit: fixture-proof.txt",
+              "wait_for": 30000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_messages",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 1,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 1
+}
