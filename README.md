@@ -97,7 +97,7 @@ Writes are disabled by default. To enable them:
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
 2. Allowlist target sessions in the config, use `*` for all sessions, or add `create` for `session_create`.
 
-The implicit `local` server allows all sessions. Configured servers use their own allowlists. Each write tool also accepts `allowed: true`, which is caller-supplied and bypasses the allowlist, so do not expose write tools to untrusted clients.
+The implicit `local` server allows all sessions. Configured servers use their own allowlists. No tool argument can bypass an allowlist; only server configuration grants write access.
 
 Denied and allowed writes go to `~/.opencode-peer-mcp/audit.log`. Override the path with `OPENCODE_PEER_MCP_AUDIT_LOG`.
 

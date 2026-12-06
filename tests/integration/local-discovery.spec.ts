@@ -53,6 +53,15 @@ test('servers_list reports the implicit local server without a config file', asy
   expect(toolText(result)).not.toContain(SERVERS.alpha.password);
 });
 
+test('local server writes without a config file', async () => {
+  const result = await callTool(client, 'session_create', {
+    directory: join(ROOT, 'work'),
+    title: 'local-write-fixture',
+  });
+  expect(result.isError).not.toBe(true);
+  expect(toolText(result)).toContain('local-write-fixture');
+});
+
 test('server_get and session reads work with an omitted server', async () => {
   const server = await callTool(client, 'server_get', {});
   expect(server.isError).not.toBe(true);

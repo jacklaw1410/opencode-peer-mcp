@@ -2,7 +2,7 @@ import type { ZodType } from 'zod';
 import type { ResolvedServer } from './types.js';
 import { HttpClient, type HttpRequestOptions } from './http.js';
 import { Logger, type LogEntry } from './logger.js';
-import { evaluatePermission } from './permission.js';
+import { evaluatePermission, type PermissionResult } from './permission.js';
 import { signPrompt } from './signature.js';
 import {
   actionResponseSchema,
@@ -66,13 +66,12 @@ export interface SessionDiffOptions {
   context?: number;
 }
 
-export interface WriteOptions {
-  allowed?: boolean;
-  waitFor?: number | null;
+export interface PromptSignatureOptions {
+  callerSessionId?: string;
 }
 
-export interface PromptWriteOptions extends WriteOptions {
-  callerSessionId?: string;
+export interface PromptOptions extends PromptSignatureOptions {
+  waitFor?: number | null;
 }
 
 export class PeerService {
@@ -128,6 +127,19 @@ export class PeerService {
     );
   }
 
+  private writeGate(
+    server: ResolvedServer,
+    allowlistEntry: string,
+  ): PermissionResult {
+    const allowlisted =
+      server.allowlist.includes('*') ||
+      server.allowlist.includes(allowlistEntry);
+    return evaluatePermission({
+      globalEnabled: this.writable,
+      allowlisted,
+    });
+  }
+
   private async parsed<T>(
     schema: ZodType<T>,
     server: ResolvedServer,
@@ -178,18 +190,10 @@ export class PeerService {
     sessionId: string,
     prompt: string,
     delay: string,
-    options: PromptWriteOptions = {},
+    options: PromptSignatureOptions = {},
   ): Promise<{ scheduled: boolean; fires_at: string; delay_ms: number }> {
     const server = this.resolveServer(serverId);
-    const allowlisted =
-      server.allowlist.includes('*') ||
-      server.allowlist.includes(sessionId) ||
-      Boolean(options.allowed);
-    const gate = evaluatePermission({
-      globalEnabled: this.writable,
-      allowlisted,
-      explicitAllow: Boolean(options.allowed),
-    });
+    const gate = this.writeGate(server, sessionId);
     if (!gate.allowed) {
       await this.log(
         server.id,
@@ -346,18 +350,9 @@ export class PeerService {
   async createSession(
     serverId: string | undefined,
     params: Record<string, unknown>,
-    options: WriteOptions = {},
   ): Promise<SessionResponse> {
     const server = this.resolveServer(serverId);
-    const allowlisted =
-      server.allowlist.includes('*') ||
-      server.allowlist.includes('create') ||
-      Boolean(options.allowed);
-    const gate = evaluatePermission({
-      globalEnabled: this.writable,
-      allowlisted,
-      explicitAllow: Boolean(options.allowed),
-    });
+    const gate = this.writeGate(server, 'create');
     if (!gate.allowed) {
       await this.log(
         server.id,
@@ -404,18 +399,10 @@ export class PeerService {
     serverId: string | undefined,
     sessionId: string,
     prompt: string,
-    options: PromptWriteOptions = {},
+    options: PromptOptions = {},
   ): Promise<ActionResponse | AwaitedPrompt> {
     const server = this.resolveServer(serverId);
-    const allowlisted =
-      server.allowlist.includes('*') ||
-      server.allowlist.includes(sessionId) ||
-      Boolean(options.allowed);
-    const gate = evaluatePermission({
-      globalEnabled: this.writable,
-      allowlisted,
-      explicitAllow: Boolean(options.allowed),
-    });
+    const gate = this.writeGate(server, sessionId);
     let result = 'denied';
     if (gate.allowed) {
       try {
@@ -494,18 +481,9 @@ export class PeerService {
   async interruptSession(
     serverId: string | undefined,
     sessionId: string,
-    options: WriteOptions = {},
   ): Promise<ActionResponse> {
     const server = this.resolveServer(serverId);
-    const allowlisted =
-      server.allowlist.includes('*') ||
-      server.allowlist.includes(sessionId) ||
-      Boolean(options.allowed);
-    const gate = evaluatePermission({
-      globalEnabled: this.writable,
-      allowlisted,
-      explicitAllow: Boolean(options.allowed),
-    });
+    const gate = this.writeGate(server, sessionId);
     let result = 'denied';
     if (gate.allowed) {
       try {

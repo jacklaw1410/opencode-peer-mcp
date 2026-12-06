@@ -218,7 +218,7 @@ describe('PeerService', () => {
         logger: logger as never,
       });
       await expect(
-        service.promptSession('local', 'session-1', 'hello', { allowed: true }),
+        service.promptSession('local', 'session-1', 'hello'),
       ).rejects.toThrow(/Write denied/);
       expect(http.request).not.toHaveBeenCalled();
       expect(logger.log).toHaveBeenCalled();
@@ -355,6 +355,82 @@ describe('PeerService', () => {
     });
   });
 
+  describe('createSession', () => {
+    it('denies create when the gate is closed', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers: [{ ...servers[0], allowlist: ['create'] }],
+        http: http as never,
+        writable: false,
+      });
+      await expect(
+        service.createSession('local', { directory: '/tmp' }),
+      ).rejects.toThrow(/Write denied: writes disabled/);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('allows create when enabled and allowlisted', async () => {
+      const http = {
+        request: mock(async () => ({ data: { id: 'created' } })),
+      };
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [{ ...servers[0], allowlist: ['create'] }],
+        http: http as never,
+        writable: true,
+        logger: logger as never,
+      });
+      const result = await service.createSession('local', {
+        directory: '/tmp',
+      });
+      expect(result.data.id).toBe('created');
+      expect(http.request).toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalled();
+    });
+  });
+
+  describe('interruptSession', () => {
+    it('denies interrupt when the gate is closed', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers,
+        http: http as never,
+        writable: false,
+      });
+      await expect(
+        service.interruptSession('local', 'session-1'),
+      ).rejects.toThrow(/Write denied: writes disabled/);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('allows interrupt when enabled and allowlisted', async () => {
+      const http = { request: mock(async () => ({ ok: true })) };
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers,
+        http: http as never,
+        writable: true,
+        logger: logger as never,
+      });
+      await service.interruptSession('local', 'session-1');
+      expect(http.request).toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalled();
+    });
+
+    it('denies interrupt for a non-allowlisted session', async () => {
+      const http = { request: mock() };
+      const service = new PeerService({
+        servers,
+        http: http as never,
+        writable: true,
+      });
+      await expect(
+        service.interruptSession('local', 'session-2'),
+      ).rejects.toThrow(/Write denied: session not allowlisted/);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+  });
+
   describe('schedulePrompt', () => {
     it('schedules a prompt with a relative delay', async () => {
       const http = { request: mock(async () => ({ ok: true })) };
@@ -434,10 +510,23 @@ describe('PeerService', () => {
         logger: logger as never,
       });
       await expect(
-        service.schedulePrompt('local', 'session-1', 'hello', '5s', {
-          allowed: true,
-        }),
+        service.schedulePrompt('local', 'session-1', 'hello', '5s'),
       ).rejects.toThrow(/Write denied/);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it('denies schedule for a non-allowlisted session', async () => {
+      const http = { request: mock() };
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers,
+        http: http as never,
+        writable: true,
+        logger: logger as never,
+      });
+      await expect(
+        service.schedulePrompt('local', 'session-2', 'hello', '5s'),
+      ).rejects.toThrow(/Write denied: session not allowlisted/);
       expect(http.request).not.toHaveBeenCalled();
     });
   });

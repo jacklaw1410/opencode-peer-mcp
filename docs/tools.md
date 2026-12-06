@@ -25,14 +25,14 @@ The `server` parameter is optional when exactly one server is available. With mu
 
 ## Write tools
 
-Each write tool accepts `allowed?: boolean` to explicitly allow the operation when the session is not allowlisted. This bypasses the allowlist; withhold `allowed` from untrusted clients.
+Write tools are authorized by the global write flag and the server allowlist. No tool argument can bypass the allowlist.
 
-| Tool                | Parameters                                                       | Description                                                                                                                                    |
-| ------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `session_create`    | `server?`, `directory`, `title?`, `agent?`, `model?`, `allowed?` | Create a session. `model` is `{ providerID, id, variant? }`. Allowlist token: `create` (or `*`).                                               |
-| `session_prompt`    | `server?`, `session_id`, `prompt`, `wait_for?`, `allowed?`       | Send a prompt. `wait_for` is 1000–300000 ms. When set, returns `{ prompt, awaited, timed_out, message }`.                                      |
-| `session_interrupt` | `server?`, `session_id`, `allowed?`                              | Interrupt a session. Destructive hint is set.                                                                                                  |
-| `session_schedule`  | `server?`, `session_id`, `prompt`, `delay`, `allowed?`           | Send a prompt after a delay. Minimum 1 second, maximum 1 hour. Durations like `30s`, `2m30s`, or `in 5m`; also ISO timestamps. Not persistent. |
+| Tool                | Parameters                                           | Description                                                                                                                                    |
+| ------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session_create`    | `server?`, `directory`, `title?`, `agent?`, `model?` | Create a session. `model` is `{ providerID, id, variant? }`. Allowlist token: `create` (or `*`).                                               |
+| `session_prompt`    | `server?`, `session_id`, `prompt`, `wait_for?`       | Send a prompt. `wait_for` is 1000–300000 ms. When set, returns `{ prompt, awaited, timed_out, message }`.                                      |
+| `session_interrupt` | `server?`, `session_id`                              | Interrupt a session. Destructive hint is set.                                                                                                  |
+| `session_schedule`  | `server?`, `session_id`, `prompt`, `delay`           | Send a prompt after a delay. Minimum 1 second, maximum 1 hour. Durations like `30s`, `2m30s`, or `in 5m`; also ISO timestamps. Not persistent. |
 
 `session_prompt` and `session_schedule` append `[opencode-peer-mcp] session=<caller_session_id>` to the prompt text. The id comes from OpenCode's MCP call metadata (`_meta["ai.opencode/sessionID"]`). When OpenCode does not supply an id, only `[opencode-peer-mcp]` is appended. Scheduled prompts capture the id when scheduled. The marker is advisory, not proof of origin.
 

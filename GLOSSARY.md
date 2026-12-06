@@ -26,11 +26,11 @@ The optional user-supplied registry of servers. When present, it disables discov
 
 ## Write gate
 
-The condition that must hold before any write operation executes: global write enablement plus a per-session allowlist entry, `*` or `create` where applicable, or the caller's `allowed: true` argument.
+The condition that must hold before any write operation executes: global write enablement plus a per-session allowlist entry, `*` or `create` where applicable. No tool argument can satisfy it.
 
 ## Allowlisted session
 
-A session explicitly permitted for write operations by config or tool argument. Configured servers default to empty. The implicit `local` server allows all sessions.
+A session explicitly permitted for write operations by config. Configured servers default to empty. The implicit `local` server allows all sessions.
 
 ## Audit log
 
