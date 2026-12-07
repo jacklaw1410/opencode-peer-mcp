@@ -67,9 +67,11 @@ Creating needs global write enablement plus the `create` allowlist token (or `*`
 
 ## Update workflows
 
-Update an existing session with `session_update` when you need to change its working directory, title, archive state, or model without sending a prompt. Pass at least one of `directory`, `title`, `archived`, or `model`. `archived: true` archives the session and `archived: false` restores it. Title and archive changes go in one session PATCH when both are supplied. Success returns `session_id` and `updated` in applied order. It uses the existing-session write gate, so the `create` token never authorizes an update.
+Update an existing session with `session_update` when you need to change its working directory, title, archive state, or model without sending a prompt. Pass at least one of `directory`, `title`, `archived`, or `model`. `archived: true` archives the session and `archived: false` restores it. Title and archive changes go in one session PATCH when both are supplied. It uses the existing-session write gate, so the `create` token never authorizes an update.
 
-The fixed order is directory move, title/archive PATCH, then model. This order is a reporting policy for deterministic results; the OpenCode API does not require it. Updates are non-atomic: there is no rollback or transaction. The call stops at the first failed step, earlier steps remain applied, and later steps are not attempted. The error names the session, the failed step, the applied fields, and the not-attempted fields. A partial failure is never reported as full success, and the audit entry records the same context.
+After the gate, the tool reads the session with `GET /api/session/{sessionID}` and compares each requested field with the current state. Already-matching fields are skipped, so only differing fields are written. Pending writes keep the fixed order directory, title/archive PATCH, then model. Success returns `session_id`, `updated` in applied order, and `unchanged` in request order. A repeated identical call returns `updated: []`. If the read fails, no write is attempted and the error says retrying is safe.
+
+Updates remain non-atomic with no rollback. The call stops at the first failure, earlier writes remain applied, and later fields are not attempted. The error and audit entry report applied, unchanged, failed, and not-attempted fields. Retrying after a partial failure re-reads state and skips fields already at the requested value, so it is safe from duplicate effects, but success is not guaranteed. There is no compare-and-swap: concurrent writers are last-write-wins.
 
 ## Cross-machine use
 

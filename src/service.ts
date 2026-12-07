@@ -97,6 +97,7 @@ interface SessionUpdateState {
   sessionId: string;
   allowlistDecision: string;
   planned: SessionUpdateKind[];
+  unchanged: SessionUpdateKind[];
   applied: SessionUpdateKind[];
 }
 
@@ -115,6 +116,7 @@ export function hasSessionUpdateFields(options: SessionUpdateOptions): boolean {
 export interface SessionUpdateResult {
   session_id: string;
   updated: SessionUpdateKind[];
+  unchanged: SessionUpdateKind[];
 }
 
 export interface PromptSignatureOptions {
@@ -490,22 +492,68 @@ export class PeerService {
       throw new Error(`Write denied: ${gate.decision}`);
     }
 
+    const sessionPath = `/api/session/${encodeURIComponent(sessionId)}`;
+    let current: SessionResponse;
+    try {
+      current = await this.parsed(sessionResponseSchema, server, sessionPath);
+    } catch (error) {
+      const detail = errorMessage(error);
+      await this.log(
+        server.id,
+        sessionId,
+        'session_update',
+        gate.decision,
+        'error',
+        `error: read failed; no writes were attempted; retrying is safe: ${detail}`,
+      );
+      throw new Error(
+        `Session ${sessionId} read failed; no writes were attempted; retrying is safe: ${detail}`,
+        { cause: error },
+      );
+    }
+
     const planned: SessionUpdateKind[] = [];
     if (options.directory !== undefined) planned.push('directory');
     if (options.title !== undefined) planned.push('title');
     if (options.archived !== undefined) planned.push('archived');
     if (options.model !== undefined) planned.push('model');
 
+    const unchanged: SessionUpdateKind[] = [];
+    if (
+      options.directory !== undefined &&
+      current.data.location?.directory === options.directory
+    ) {
+      unchanged.push('directory');
+    }
+    if (options.title !== undefined && current.data.title === options.title) {
+      unchanged.push('title');
+    }
+    if (
+      options.archived !== undefined &&
+      (current.data.time?.archived !== undefined) === options.archived
+    ) {
+      unchanged.push('archived');
+    }
+    if (options.model !== undefined) {
+      const currentModel = current.data.model;
+      const sameModel =
+        currentModel?.providerID === options.model.providerID &&
+        currentModel?.id === options.model.id &&
+        (options.model.variant === undefined ||
+          currentModel?.variant === options.model.variant);
+      if (sameModel) unchanged.push('model');
+    }
+
     const state: SessionUpdateState = {
       server,
       sessionId,
       allowlistDecision: gate.decision,
       planned,
+      unchanged,
       applied: [],
     };
-    const sessionPath = `/api/session/${encodeURIComponent(sessionId)}`;
 
-    if (options.directory !== undefined) {
+    if (options.directory !== undefined && !unchanged.includes('directory')) {
       const directory = options.directory;
       await this.applySessionUpdateStep(state, 'directory', ['directory'], () =>
         this.options.http.request(server, `${sessionPath}/move`, {
@@ -516,12 +564,16 @@ export class PeerService {
     }
 
     const metadataFields: SessionMetadataField[] = [];
-    if (options.title !== undefined) metadataFields.push('title');
-    if (options.archived !== undefined) metadataFields.push('archived');
+    if (options.title !== undefined && !unchanged.includes('title')) {
+      metadataFields.push('title');
+    }
+    if (options.archived !== undefined && !unchanged.includes('archived')) {
+      metadataFields.push('archived');
+    }
     if (metadataFields.length > 0) {
       const body: { title?: string; archived?: boolean } = {};
-      if (options.title !== undefined) body.title = options.title;
-      if (options.archived !== undefined) body.archived = options.archived;
+      if (metadataFields.includes('title')) body.title = options.title;
+      if (metadataFields.includes('archived')) body.archived = options.archived;
       await this.applySessionUpdateStep(state, 'metadata', metadataFields, () =>
         this.options.http.request(server, sessionPath, {
           method: 'PATCH',
@@ -530,7 +582,7 @@ export class PeerService {
       );
     }
 
-    if (options.model !== undefined) {
+    if (options.model !== undefined && !unchanged.includes('model')) {
       const model = options.model;
       await this.applySessionUpdateStep(state, 'model', ['model'], () =>
         this.options.http.request(server, `${sessionPath}/model`, {
@@ -546,9 +598,13 @@ export class PeerService {
       'session_update',
       gate.decision,
       'info',
-      `success: applied=${listOrNone(state.applied)}`,
+      `success: applied=${listOrNone(state.applied)}; unchanged=${listOrNone(state.unchanged)}`,
     );
-    return { session_id: sessionId, updated: state.applied };
+    return {
+      session_id: sessionId,
+      updated: state.applied,
+      unchanged: state.unchanged,
+    };
   }
 
   private async applySessionUpdateStep(
@@ -580,12 +636,15 @@ export class PeerService {
   ): Promise<never> {
     const notAttempted = state.planned.filter(
       (field) =>
-        !state.applied.includes(field) && !failedFields.includes(field),
+        !state.applied.includes(field) &&
+        !state.unchanged.includes(field) &&
+        !failedFields.includes(field),
     );
     const appliedText = listOrNone(state.applied);
+    const unchangedText = listOrNone(state.unchanged);
     const failedText = listOrNone(failedFields);
     const notAttemptedText = listOrNone(notAttempted);
-    const result = `${state.applied.length > 0 ? 'partial' : 'error'}: failed=${failedText}; applied=${appliedText}; not_attempted=${notAttemptedText}; ${detail}`;
+    const result = `${state.applied.length > 0 ? 'partial' : 'error'}: failed=${failedText}; applied=${appliedText}; unchanged=${unchangedText}; not_attempted=${notAttemptedText}; ${detail}`;
     await this.log(
       state.server.id,
       state.sessionId,
@@ -595,7 +654,7 @@ export class PeerService {
       result,
     );
     throw new Error(
-      `Session ${state.sessionId} update failed at ${failedStep}; failed fields: ${failedText}; applied: ${appliedText}; not attempted: ${notAttemptedText}; no rollback was performed: ${detail}`,
+      `Session ${state.sessionId} update failed at ${failedStep}; failed fields: ${failedText}; applied: ${appliedText}; unchanged: ${unchangedText}; not attempted: ${notAttemptedText}; no rollback was performed; retrying is safe because fields already at the requested value are skipped: ${detail}`,
       { cause },
     );
   }

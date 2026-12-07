@@ -187,6 +187,7 @@ test('session_update moves the session before changing its model', async () => {
   expect(JSON.parse(toolText(result))).toEqual({
     session_id: sessionId,
     updated: ['directory', 'model'],
+    unchanged: [],
   });
 
   const updated = await pollTool(
@@ -218,6 +219,7 @@ test('session_update moves only the directory', async () => {
   expect(JSON.parse(toolText(result))).toEqual({
     session_id: sessionId,
     updated: ['directory'],
+    unchanged: [],
   });
 
   const updated = await pollTool(
@@ -238,7 +240,7 @@ test('session_update moves only the directory', async () => {
       session: sessionId,
       tool: 'session_update',
       allowlistDecision: 'allowed',
-      result: 'success: applied=directory',
+      result: 'success: applied=directory; unchanged=none',
     }),
   );
 });
@@ -260,6 +262,7 @@ test('session_update changes only the model', async () => {
   expect(JSON.parse(toolText(result))).toEqual({
     session_id: sessionId,
     updated: ['model'],
+    unchanged: [],
   });
 
   const updated = await callTool(client, 'session_get', {
@@ -287,6 +290,7 @@ test('session_update allows an exact allowlisted session id', async () => {
   expect(JSON.parse(toolText(result))).toEqual({
     session_id: state.alphaSessionId,
     updated: ['model'],
+    unchanged: [],
   });
 
   const updated = await callTool(client, 'session_get', {
@@ -322,6 +326,7 @@ test('session_update changes only the title', async () => {
   expect(JSON.parse(toolText(result))).toEqual({
     session_id: sessionId,
     updated: ['title'],
+    unchanged: [],
   });
 
   const updated = await pollTool(
@@ -348,6 +353,61 @@ test('session_update changes only the title', async () => {
   });
 });
 
+test('session_update repeats without writing when fields already match', async () => {
+  const sessionId = await createWriteSession('session-update-repeat');
+  const title = 'repeat target';
+
+  const first = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: sessionId,
+    title,
+  });
+  expect(first.isError).not.toBe(true);
+  expect(JSON.parse(toolText(first))).toEqual({
+    session_id: sessionId,
+    updated: ['title'],
+    unchanged: [],
+  });
+  await pollTool(
+    client,
+    'session_get',
+    { server: 'write', session_id: sessionId },
+    (text) => text.includes(`"title": "${title}"`),
+  );
+
+  const repeat = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: sessionId,
+    title,
+  });
+  expect(repeat.isError).not.toBe(true);
+  expect(JSON.parse(toolText(repeat))).toEqual({
+    session_id: sessionId,
+    updated: [],
+    unchanged: ['title'],
+  });
+
+  const updated = await callTool(client, 'session_get', {
+    server: 'write',
+    session_id: sessionId,
+  });
+  expect(updated.isError).not.toBe(true);
+  expect(JSON.parse(toolText(updated))).toMatchObject({
+    data: { id: sessionId, title },
+  });
+
+  const entries = await auditEntries();
+  expect(entries).toContainEqual(
+    expect.objectContaining({
+      server: 'write',
+      session: sessionId,
+      tool: 'session_update',
+      allowlistDecision: 'allowed',
+      result: 'success: applied=none; unchanged=title',
+    }),
+  );
+});
+
 test('session_update applies title and archived in one patch and restores', async () => {
   const sessionId = await createWriteSession('session-update-metadata');
   const title = 'renamed session';
@@ -362,6 +422,7 @@ test('session_update applies title and archived in one patch and restores', asyn
   expect(JSON.parse(toolText(result))).toEqual({
     session_id: sessionId,
     updated: ['title', 'archived'],
+    unchanged: [],
   });
 
   const archived = await pollTool(
@@ -387,6 +448,7 @@ test('session_update applies title and archived in one patch and restores', asyn
   expect(JSON.parse(toolText(restored))).toEqual({
     session_id: sessionId,
     updated: ['archived'],
+    unchanged: [],
   });
 
   const afterRestore = await pollTool(
@@ -434,7 +496,7 @@ test('session_update requires an update and uses the existing-session gate', asy
   );
 });
 
-test('session_update names the failed step and session id', async () => {
+test('session_update reports a read failure before any write', async () => {
   const sessionId = 'ses_missing';
   const result = await callTool(client, 'session_update', {
     server: 'write',
@@ -442,13 +504,40 @@ test('session_update names the failed step and session id', async () => {
     directory: `${ROOT}/alt`,
   });
   expect(result.isError).toBe(true);
-  expect(toolText(result)).toContain(sessionId);
-  expect(toolText(result)).toMatch(/directory update failed/);
+  const text = toolText(result);
+  expect(text).toContain(sessionId);
+  expect(text).toContain('read failed');
+  expect(text).toContain('no writes were attempted');
+  expect(text).toContain('retrying is safe');
+
+  const entries = await auditEntries();
+  expect(entries).toContainEqual(
+    expect.objectContaining({
+      server: 'write',
+      session: sessionId,
+      tool: 'session_update',
+      allowlistDecision: 'allowed',
+      level: 'error',
+      result: expect.stringContaining(
+        'error: read failed; no writes were attempted; retrying is safe:',
+      ),
+    }),
+  );
 });
 
 test('session_update reports an applied move when the model step fails', async () => {
   await withStubPeer(
     (request, response) => {
+      if (
+        request.method === 'GET' &&
+        request.url === '/api/session/sess_move_then_model'
+      ) {
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(
+          JSON.stringify({ data: { location: { directory: `${ROOT}/work` } } }),
+        );
+        return;
+      }
       if (
         request.method === 'POST' &&
         request.url === '/api/session/sess_move_then_model/move'
@@ -487,9 +576,12 @@ test('session_update reports an applied move when the model step fails', async (
       expect(text).toContain('failed at model');
       expect(text).toContain('failed fields: model');
       expect(text).toContain('applied: directory');
+      expect(text).toContain('unchanged: none');
       expect(text).toContain('not attempted: none');
       expect(text).toContain('no rollback was performed');
+      expect(text).toContain('retrying is safe');
       expect(requests).toEqual([
+        `GET /api/session/${sessionId}`,
         `POST /api/session/${sessionId}/move`,
         `POST /api/session/${sessionId}/model`,
       ]);
@@ -502,7 +594,7 @@ test('session_update reports an applied move when the model step fails', async (
           tool: 'session_update',
           allowlistDecision: 'allowed',
           result: expect.stringContaining(
-            'partial: failed=model; applied=directory; not_attempted=none; model update failed: HTTP 400:',
+            'partial: failed=model; applied=directory; unchanged=none; not_attempted=none; model update failed: HTTP 400:',
           ),
         }),
       );
@@ -513,6 +605,16 @@ test('session_update reports an applied move when the model step fails', async (
 test('session_update reports an applied move when the metadata patch fails', async () => {
   await withStubPeer(
     (request, response) => {
+      if (
+        request.method === 'GET' &&
+        request.url === '/api/session/sess_move_then_metadata'
+      ) {
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(
+          JSON.stringify({ data: { location: { directory: `${ROOT}/work` } } }),
+        );
+        return;
+      }
       if (
         request.method === 'POST' &&
         request.url === '/api/session/sess_move_then_metadata/move'
@@ -549,9 +651,12 @@ test('session_update reports an applied move when the metadata patch fails', asy
       expect(text).toContain('failed at metadata');
       expect(text).toContain('failed fields: title, archived');
       expect(text).toContain('applied: directory');
+      expect(text).toContain('unchanged: none');
       expect(text).toContain('not attempted: model');
       expect(text).toContain('no rollback was performed');
+      expect(text).toContain('retrying is safe');
       expect(requests).toEqual([
+        `GET /api/session/${sessionId}`,
         `POST /api/session/${sessionId}/move`,
         `PATCH /api/session/${sessionId}`,
       ]);
@@ -564,7 +669,7 @@ test('session_update reports an applied move when the metadata patch fails', asy
           tool: 'session_update',
           allowlistDecision: 'allowed',
           result: expect.stringContaining(
-            'partial: failed=title, archived; applied=directory; not_attempted=model; metadata update failed: HTTP 400:',
+            'partial: failed=title, archived; applied=directory; unchanged=none; not_attempted=model; metadata update failed: HTTP 400:',
           ),
         }),
       );

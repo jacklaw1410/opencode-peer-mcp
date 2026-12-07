@@ -411,7 +411,7 @@ export function createMcpServer(service: PeerService): McpServer {
     'session_update',
     {
       description:
-        'Move an existing session, change its title or archive state, and/or switch its model without sending a prompt. Requires at least one of directory, title, archived, or model. Uses the existing-session write gate; the create token does not apply.',
+        'Move an existing session, change its title or archive state, and/or switch its model without sending a prompt. Requires at least one of directory, title, archived, or model. After the write gate, reads the session, compares each requested field, and writes only fields that differ; already-matching fields are returned as unchanged. Retry-safe: repeated calls and retries after partial failure skip fields already at the requested value. Uses the existing-session write gate; the create token does not apply.',
       inputSchema: sessionUpdateArg,
       annotations: {
         readOnlyHint: false,

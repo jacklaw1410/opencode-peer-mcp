@@ -921,32 +921,73 @@ describe('PeerService', () => {
   describe('updateSession', () => {
     const model = { providerID: 'fixture', id: 'fixture-model' };
 
+    type SessionSnapshot = {
+      directory?: string;
+      title?: string;
+      archived?: boolean;
+      model?: { providerID: string; id: string; variant?: string };
+    };
+
+    function sessionResponse(snapshot: SessionSnapshot) {
+      const data: Record<string, unknown> = {};
+      if (snapshot.directory !== undefined) {
+        data.location = { directory: snapshot.directory };
+      }
+      if (snapshot.title !== undefined) data.title = snapshot.title;
+      if (snapshot.archived) data.time = { archived: 1 };
+      if (snapshot.model !== undefined) data.model = snapshot.model;
+      return { data };
+    }
+
     function setup(
       request: ReturnType<typeof mock>,
-      options: { writable?: boolean; allowlist?: string[] } = {},
+      options: {
+        writable?: boolean;
+        allowlist?: string[];
+        current?: SessionSnapshot | (() => SessionSnapshot);
+        readError?: Error;
+      } = {},
     ) {
       const server = {
         ...servers[0],
         allowlist: options.allowlist ?? ['session-1'],
       };
       const logger = { log: mock(async () => undefined) };
+      const order: string[] = [];
+      const currentOption = options.current;
+      const snapshot: () => SessionSnapshot =
+        typeof currentOption === 'function'
+          ? currentOption
+          : () => currentOption ?? {};
+      const readRequest = mock(
+        async (_server: unknown, path: string, init?: { method?: string }) => {
+          if ((init?.method ?? 'GET') === 'GET') {
+            order.push('read');
+            if (options.readError) throw options.readError;
+            return sessionResponse(snapshot());
+          }
+          order.push(`write ${path}`);
+          return request(_server, path, init);
+        },
+      );
       const service = new PeerService({
         servers: [server],
-        http: { request } as never,
+        http: { request: readRequest } as never,
         writable: options.writable ?? true,
         logger: logger as never,
       });
-      return { server, service, logger };
+      return { server, service, logger, readRequest, order };
     }
 
     it('moves a session when only directory is given', async () => {
       const request = mock(async () => undefined);
-      const { server, service, logger } = setup(request);
+      const { server, service, logger, order } = setup(request);
 
       const result = await service.updateSession('local', 'session-1', {
         directory: '/tmp/alt',
       });
 
+      expect(order).toEqual(['read', 'write /api/session/session-1/move']);
       expect(request).toHaveBeenCalledTimes(1);
       expect(request).toHaveBeenCalledWith(
         server,
@@ -956,6 +997,7 @@ describe('PeerService', () => {
       expect(result).toEqual({
         session_id: 'session-1',
         updated: ['directory'],
+        unchanged: [],
       });
       expect(logger.log).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledWith(
@@ -965,7 +1007,7 @@ describe('PeerService', () => {
           session: 'session-1',
           tool: 'session_update',
           allowlistDecision: 'allowed',
-          result: 'success: applied=directory',
+          result: 'success: applied=directory; unchanged=none',
         }),
       );
     });
@@ -984,7 +1026,11 @@ describe('PeerService', () => {
         '/api/session/session-1/model',
         { method: 'POST', body: { model } },
       );
-      expect(result).toEqual({ session_id: 'session-1', updated: ['model'] });
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['model'],
+        unchanged: [],
+      });
       expect(logger.log).toHaveBeenCalledTimes(1);
     });
 
@@ -1019,11 +1065,12 @@ describe('PeerService', () => {
       expect(result).toEqual({
         session_id: 'session-1',
         updated: ['title'],
+        unchanged: [],
       });
       expect(logger.log).toHaveBeenCalledWith(
         expect.objectContaining({
           tool: 'session_update',
-          result: 'success: applied=title',
+          result: 'success: applied=title; unchanged=none',
         }),
       );
     });
@@ -1043,12 +1090,15 @@ describe('PeerService', () => {
       expect(result).toEqual({
         session_id: 'session-1',
         updated: ['archived'],
+        unchanged: [],
       });
     });
 
     it('restores with archived false and accepts false as the only update', async () => {
       const request = mock(async () => undefined);
-      const { server, service } = setup(request);
+      const { server, service } = setup(request, {
+        current: { archived: true },
+      });
 
       const result = await service.updateSession('local', 'session-1', {
         archived: false,
@@ -1061,6 +1111,7 @@ describe('PeerService', () => {
       expect(result).toEqual({
         session_id: 'session-1',
         updated: ['archived'],
+        unchanged: [],
       });
     });
 
@@ -1081,17 +1132,20 @@ describe('PeerService', () => {
       expect(result).toEqual({
         session_id: 'session-1',
         updated: ['title', 'archived'],
+        unchanged: [],
       });
       expect(logger.log).toHaveBeenCalledWith(
         expect.objectContaining({
-          result: 'success: applied=title, archived',
+          result: 'success: applied=title, archived; unchanged=none',
         }),
       );
     });
 
     it('applies directory, title, archived, then model', async () => {
       const request = mock(async () => undefined);
-      const { server, service } = setup(request);
+      const { server, service } = setup(request, {
+        current: { archived: true },
+      });
 
       const result = await service.updateSession('local', 'session-1', {
         directory: '/tmp/alt',
@@ -1124,6 +1178,7 @@ describe('PeerService', () => {
       expect(result).toEqual({
         session_id: 'session-1',
         updated: ['directory', 'title', 'archived', 'model'],
+        unchanged: [],
       });
     });
 
@@ -1151,7 +1206,230 @@ describe('PeerService', () => {
       expect(result).toEqual({
         session_id: 'session-1',
         updated: ['directory', 'model'],
+        unchanged: [],
       });
+    });
+
+    it('sends no writes when every requested field is unchanged', async () => {
+      const request = mock();
+      const { service, logger } = setup(request, {
+        current: {
+          directory: '/tmp/alt',
+          title: 'new title',
+          archived: true,
+          model: { ...model, variant: 'fast' },
+        },
+      });
+
+      const result = await service.updateSession('local', 'session-1', {
+        directory: '/tmp/alt',
+        title: 'new title',
+        archived: true,
+        model,
+      });
+
+      expect(request).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: [],
+        unchanged: ['directory', 'title', 'archived', 'model'],
+      });
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          level: 'info',
+          result:
+            'success: applied=none; unchanged=directory, title, archived, model',
+        }),
+      );
+    });
+
+    it('writes only pending fields and sends only pending metadata', async () => {
+      const request = mock(async () => undefined);
+      const { server, service } = setup(request, {
+        current: { directory: '/tmp/alt', title: 'new title' },
+      });
+
+      const result = await service.updateSession('local', 'session-1', {
+        directory: '/tmp/alt',
+        title: 'new title',
+        archived: true,
+        model,
+      });
+
+      expect(request).toHaveBeenNthCalledWith(
+        1,
+        server,
+        '/api/session/session-1',
+        { method: 'PATCH', body: { archived: true } },
+      );
+      expect(request).toHaveBeenNthCalledWith(
+        2,
+        server,
+        '/api/session/session-1/model',
+        { method: 'POST', body: { model } },
+      );
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['archived', 'model'],
+        unchanged: ['directory', 'title'],
+      });
+    });
+
+    it('treats a repeated archived true call as unchanged', async () => {
+      const request = mock();
+      const { service } = setup(request, { current: { archived: true } });
+
+      const result = await service.updateSession('local', 'session-1', {
+        archived: true,
+      });
+
+      expect(request).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: [],
+        unchanged: ['archived'],
+      });
+    });
+
+    it('treats a repeated archived false call as unchanged', async () => {
+      const request = mock();
+      const { service } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        archived: false,
+      });
+
+      expect(request).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: [],
+        unchanged: ['archived'],
+      });
+    });
+
+    it('treats an omitted variant as matching any current variant', async () => {
+      const request = mock();
+      const { service } = setup(request, {
+        current: { model: { ...model, variant: 'fast' } },
+      });
+
+      const result = await service.updateSession('local', 'session-1', {
+        model,
+      });
+
+      expect(request).not.toHaveBeenCalled();
+      expect(result.updated).toEqual([]);
+      expect(result.unchanged).toEqual(['model']);
+    });
+
+    it('requires a supplied variant to match exactly', async () => {
+      const sameRequest = mock();
+      const same = setup(sameRequest, {
+        current: { model: { ...model, variant: 'fast' } },
+      });
+      const sameResult = await same.service.updateSession(
+        'local',
+        'session-1',
+        { model: { ...model, variant: 'fast' } },
+      );
+      expect(sameRequest).not.toHaveBeenCalled();
+      expect(sameResult.unchanged).toEqual(['model']);
+
+      const differentRequest = mock(async () => undefined);
+      const different = setup(differentRequest, {
+        current: { model: { ...model, variant: 'fast' } },
+      });
+      const changed = { ...model, variant: 'slow' };
+      const differentResult = await different.service.updateSession(
+        'local',
+        'session-1',
+        { model: changed },
+      );
+      expect(differentRequest).toHaveBeenCalledWith(
+        different.server,
+        '/api/session/session-1/model',
+        { method: 'POST', body: { model: changed } },
+      );
+      expect(differentResult).toEqual({
+        session_id: 'session-1',
+        updated: ['model'],
+        unchanged: [],
+      });
+    });
+
+    it('retries after a partial failure by skipping the already-applied field', async () => {
+      let current: SessionSnapshot = {};
+      let failModel = true;
+      const request = mock(async (_server: unknown, path: string) => {
+        if (path.endsWith('/move')) {
+          current = { ...current, directory: '/tmp/alt' };
+          return undefined;
+        }
+        if (path.endsWith('/model')) {
+          if (failModel) throw new Error('model boom');
+          current = { ...current, model };
+          return undefined;
+        }
+        throw new Error(`unexpected write: ${path}`);
+      });
+      const { service, logger } = setup(request, {
+        current: () => current,
+      });
+
+      await expect(
+        service.updateSession('local', 'session-1', {
+          directory: '/tmp/alt',
+          model,
+        }),
+      ).rejects.toThrow(/failed at model/);
+      expect(request).toHaveBeenCalledTimes(2);
+
+      failModel = false;
+      const retried = await service.updateSession('local', 'session-1', {
+        directory: '/tmp/alt',
+        model,
+      });
+
+      expect(retried).toEqual({
+        session_id: 'session-1',
+        updated: ['model'],
+        unchanged: ['directory'],
+      });
+      expect(request).toHaveBeenCalledTimes(3);
+      expect(logger.log).toHaveBeenCalledTimes(2);
+      expect(logger.log).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          level: 'info',
+          result: 'success: applied=model; unchanged=directory',
+        }),
+      );
+    });
+
+    it('audits a read failure and attempts no writes', async () => {
+      const request = mock();
+      const { service, logger, readRequest } = setup(request, {
+        readError: new Error('read boom'),
+      });
+
+      await expect(
+        service.updateSession('local', 'session-1', { model }),
+      ).rejects.toThrow(
+        /Session session-1 read failed; no writes were attempted; retrying is safe: read boom/,
+      );
+      expect(readRequest).toHaveBeenCalledTimes(1);
+      expect(request).not.toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          level: 'error',
+          session: 'session-1',
+          tool: 'session_update',
+          allowlistDecision: 'allowed',
+          result:
+            'error: read failed; no writes were attempted; retrying is safe: read boom',
+        }),
+      );
     });
 
     it('rejects a call with no update fields', async () => {
@@ -1167,12 +1445,15 @@ describe('PeerService', () => {
 
     it('denies the update when writes are disabled', async () => {
       const request = mock();
-      const { service, logger } = setup(request, { writable: false });
+      const { service, logger, readRequest } = setup(request, {
+        writable: false,
+      });
 
       await expect(
         service.updateSession('local', 'session-1', { directory: '/tmp/alt' }),
       ).rejects.toThrow(/Write denied: writes disabled/);
       expect(request).not.toHaveBeenCalled();
+      expect(readRequest).not.toHaveBeenCalled();
       expect(logger.log).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1185,33 +1466,42 @@ describe('PeerService', () => {
 
     it('denies the update for a non-allowlisted session', async () => {
       const request = mock();
-      const { service, logger } = setup(request, { allowlist: ['other'] });
+      const { service, logger, readRequest } = setup(request, {
+        allowlist: ['other'],
+      });
 
       await expect(
         service.updateSession('local', 'session-1', { model }),
       ).rejects.toThrow(/Write denied: session not allowlisted/);
       expect(request).not.toHaveBeenCalled();
+      expect(readRequest).not.toHaveBeenCalled();
       expect(logger.log).toHaveBeenCalledTimes(1);
     });
 
     it('does not let the create token authorize an update', async () => {
       const request = mock();
-      const { service } = setup(request, { allowlist: ['create'] });
+      const { service, readRequest } = setup(request, {
+        allowlist: ['create'],
+      });
 
       await expect(
         service.updateSession('local', 'session-1', { model }),
       ).rejects.toThrow(/Write denied: session not allowlisted/);
       expect(request).not.toHaveBeenCalled();
+      expect(readRequest).not.toHaveBeenCalled();
     });
 
     it('does not let the create token authorize the literal session id "create"', async () => {
       const request = mock();
-      const { service } = setup(request, { allowlist: ['create'] });
+      const { service, readRequest } = setup(request, {
+        allowlist: ['create'],
+      });
 
       await expect(
         service.updateSession('local', 'create', { model }),
       ).rejects.toThrow(/Write denied: session not allowlisted/);
       expect(request).not.toHaveBeenCalled();
+      expect(readRequest).not.toHaveBeenCalled();
     });
 
     it('allows the literal session id "create" through the wildcard', async () => {
@@ -1220,7 +1510,11 @@ describe('PeerService', () => {
 
       await expect(
         service.updateSession('local', 'create', { model }),
-      ).resolves.toEqual({ session_id: 'create', updated: ['model'] });
+      ).resolves.toEqual({
+        session_id: 'create',
+        updated: ['model'],
+        unchanged: [],
+      });
     });
 
     it('reports a directory failure and does not attempt later steps', async () => {
@@ -1237,7 +1531,7 @@ describe('PeerService', () => {
           model,
         }),
       ).rejects.toThrow(
-        /session-1.*failed at directory.*failed fields: directory.*applied: none.*not attempted: title, archived, model.*no rollback was performed.*directory update failed: move boom/,
+        /session-1.*failed at directory.*failed fields: directory.*applied: none.*unchanged: none.*not attempted: title, archived, model.*no rollback was performed.*retrying is safe because fields already at the requested value are skipped.*directory update failed: move boom/,
       );
       expect(request).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledTimes(1);
@@ -1246,7 +1540,7 @@ describe('PeerService', () => {
           session: 'session-1',
           tool: 'session_update',
           result:
-            'error: failed=directory; applied=none; not_attempted=title, archived, model; directory update failed: move boom',
+            'error: failed=directory; applied=none; unchanged=none; not_attempted=title, archived, model; directory update failed: move boom',
         }),
       );
     });
@@ -1269,7 +1563,7 @@ describe('PeerService', () => {
           model,
         }),
       ).rejects.toThrow(
-        /session-1.*failed at metadata.*failed fields: title, archived.*applied: directory.*not attempted: model.*no rollback was performed.*metadata update failed: metadata boom/,
+        /session-1.*failed at metadata.*failed fields: title, archived.*applied: directory.*unchanged: none.*not attempted: model.*no rollback was performed.*retrying is safe because fields already at the requested value are skipped.*metadata update failed: metadata boom/,
       );
       expect(request).toHaveBeenCalledTimes(2);
       expect(logger.log).toHaveBeenCalledTimes(1);
@@ -1278,7 +1572,7 @@ describe('PeerService', () => {
           session: 'session-1',
           tool: 'session_update',
           result:
-            'partial: failed=title, archived; applied=directory; not_attempted=model; metadata update failed: metadata boom',
+            'partial: failed=title, archived; applied=directory; unchanged=none; not_attempted=model; metadata update failed: metadata boom',
         }),
       );
     });
@@ -1292,7 +1586,7 @@ describe('PeerService', () => {
       await expect(
         service.updateSession('local', 'session-1', { model }),
       ).rejects.toThrow(
-        /session-1.*failed at model.*failed fields: model.*applied: none.*not attempted: none.*no rollback was performed.*model update failed: model boom/,
+        /session-1.*failed at model.*failed fields: model.*applied: none.*unchanged: none.*not attempted: none.*no rollback was performed.*retrying is safe because fields already at the requested value are skipped.*model update failed: model boom/,
       );
       expect(request).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledTimes(1);
@@ -1301,7 +1595,7 @@ describe('PeerService', () => {
           session: 'session-1',
           tool: 'session_update',
           result:
-            'error: failed=model; applied=none; not_attempted=none; model update failed: model boom',
+            'error: failed=model; applied=none; unchanged=none; not_attempted=none; model update failed: model boom',
         }),
       );
     });
@@ -1331,7 +1625,9 @@ describe('PeerService', () => {
       expect(message).toContain('session-1');
       expect(message).toContain('failed at model');
       expect(message).toContain('applied: directory, title, archived');
+      expect(message).toContain('unchanged: none');
       expect(message).toContain('not attempted: none');
+      expect(message).toContain('retrying is safe');
       expect(message).not.toMatch(/success/);
       expect(request).toHaveBeenCalledTimes(3);
       expect(logger.log).toHaveBeenCalledTimes(1);
@@ -1340,7 +1636,7 @@ describe('PeerService', () => {
           session: 'session-1',
           tool: 'session_update',
           result:
-            'partial: failed=model; applied=directory, title, archived; not_attempted=none; model update failed: model boom',
+            'partial: failed=model; applied=directory, title, archived; unchanged=none; not_attempted=none; model update failed: model boom',
         }),
       );
     });
