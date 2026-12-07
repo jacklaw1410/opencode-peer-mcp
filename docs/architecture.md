@@ -56,7 +56,7 @@ Writes are disabled by default. A write executes only when:
 
 ## Audit log
 
-Allowed and denied write attempts are appended as JSON lines to `OPENCODE_PEER_MCP_AUDIT_LOG` or `~/.opencode-peer-mcp/audit.log`. Entries include `timestamp`, `level` (`info`, `warn`, or `error`), `server`, `session`, `tool`, `allowlistDecision`, and `result`. `session_prompt` entries also include `created`. A successful create writes one entry for the new session with `created:true`; a create failure writes `session: "__create__"` with `created:false`. `session_update` writes one entry per applied or denied call, including partial failures. A call that requests neither update throws before any record is written.
+Allowed and denied write attempts are appended as JSON lines to `OPENCODE_PEER_MCP_AUDIT_LOG` or `~/.opencode-peer-mcp/audit.log`. Entries include `timestamp`, `level` (`info`, `warn`, or `error`), `server`, `session`, `tool`, `allowlistDecision`, and `result`. `session_prompt` entries also include `created`. A successful create writes one entry for the new session with `created:true`; a create failure writes `session: "__create__"` with `created:false`. `session_update` writes one entry per allowed, denied, or failed call, including partial failures. A call that requests neither update throws before any record is written.
 
 Example:
 

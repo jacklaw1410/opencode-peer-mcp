@@ -1,9 +1,19 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { readFile } from 'node:fs/promises';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { callTool, connectClient, pollTool, toolText } from './client.js';
 import { ROOT, SERVERS, readState } from './fixtures.js';
 
 const state = readState();
+
+async function auditEntries(): Promise<Array<Record<string, unknown>>> {
+  const text = await readFile(`${ROOT}/audit.log`, 'utf8');
+  return text
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
 
 let client: Client;
 beforeAll(async () => {
@@ -12,6 +22,20 @@ beforeAll(async () => {
 afterAll(async () => {
   await client.close();
 });
+
+async function createWriteSession(title: string): Promise<string> {
+  const created = await callTool(client, 'session_create', {
+    server: 'write',
+    directory: `${ROOT}/work`,
+    title,
+  });
+  expect(created.isError).not.toBe(true);
+  const sessionId = (
+    JSON.parse(toolText(created)) as { data?: { id?: string } }
+  ).data?.id;
+  expect(sessionId).toBeDefined();
+  return sessionId as string;
+}
 
 test('lists the expected tools', async () => {
   const { tools } = await client.listTools();
@@ -97,16 +121,7 @@ test('session_create without model keeps server default', async () => {
 });
 
 test('session_update moves the session before changing its model', async () => {
-  const created = await callTool(client, 'session_create', {
-    server: 'write',
-    directory: `${ROOT}/work`,
-    title: 'session-update-fixture',
-  });
-  expect(created.isError).not.toBe(true);
-  const sessionId = (
-    JSON.parse(toolText(created)) as { data?: { id?: string } }
-  ).data?.id;
-  expect(sessionId).toBeDefined();
+  const sessionId = await createWriteSession('session-update-fixture');
 
   const directory = `${ROOT}/alt`;
   const model = { providerID: 'fixture', id: 'fixture-model' };
@@ -135,6 +150,100 @@ test('session_update moves the session before changing its model', async () => {
       location: { directory },
       model: { providerID: 'fixture', id: 'fixture-model' },
     },
+  });
+});
+
+test('session_update moves only the directory', async () => {
+  const sessionId = await createWriteSession('session-update-move-only');
+  const directory = `${ROOT}/alt`;
+
+  const result = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: sessionId,
+    directory,
+  });
+  expect(result.isError).not.toBe(true);
+  expect(JSON.parse(toolText(result))).toEqual({
+    session_id: sessionId,
+    updated: ['directory'],
+  });
+
+  const updated = await pollTool(
+    client,
+    'session_get',
+    { server: 'write', session_id: sessionId },
+    (text) => text.includes(`"directory": "${directory}"`),
+  );
+  expect(updated.isError).not.toBe(true);
+  expect(JSON.parse(toolText(updated))).toMatchObject({
+    data: { id: sessionId, location: { directory } },
+  });
+
+  const entries = await auditEntries();
+  expect(entries).toContainEqual(
+    expect.objectContaining({
+      server: 'write',
+      session: sessionId,
+      tool: 'session_update',
+      allowlistDecision: 'allowed',
+      result: 'success',
+    }),
+  );
+});
+
+test('session_update changes only the model', async () => {
+  const sessionId = await createWriteSession('session-update-model-only');
+  const model = {
+    providerID: 'fixture',
+    id: 'fixture-model',
+    variant: 'default',
+  };
+
+  const result = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: sessionId,
+    model,
+  });
+  expect(result.isError).not.toBe(true);
+  expect(JSON.parse(toolText(result))).toEqual({
+    session_id: sessionId,
+    updated: ['model'],
+  });
+
+  const updated = await callTool(client, 'session_get', {
+    server: 'write',
+    session_id: sessionId,
+  });
+  expect(updated.isError).not.toBe(true);
+  expect(JSON.parse(toolText(updated))).toMatchObject({
+    data: { id: sessionId, model },
+  });
+});
+
+test('session_update allows an exact allowlisted session id', async () => {
+  const model = {
+    providerID: 'fixture',
+    id: 'fixture-model',
+    variant: 'default',
+  };
+  const result = await callTool(client, 'session_update', {
+    server: 'alpha',
+    session_id: state.alphaSessionId,
+    model,
+  });
+  expect(result.isError).not.toBe(true);
+  expect(JSON.parse(toolText(result))).toEqual({
+    session_id: state.alphaSessionId,
+    updated: ['model'],
+  });
+
+  const updated = await callTool(client, 'session_get', {
+    server: 'alpha',
+    session_id: state.alphaSessionId,
+  });
+  expect(updated.isError).not.toBe(true);
+  expect(JSON.parse(toolText(updated))).toMatchObject({
+    data: { id: state.alphaSessionId, model },
   });
 });
 

@@ -78,6 +78,13 @@ describe('createMcpServer', () => {
       );
     }
 
+    const updateTool = tools.tools.find(
+      (tool) => tool.name === 'session_update',
+    );
+    expect(updateTool?.inputSchema.description).toContain(
+      'directory, model, or both',
+    );
+
     const result = await client.callTool({
       name: 'servers_list',
       arguments: {},
@@ -170,12 +177,8 @@ describe('session_update', () => {
     await server.close();
   });
 
-  it('returns the service error when neither update is given', async () => {
-    const updateSession = mock(() => {
-      throw new Error(
-        'session_update requires at least one of directory or model.',
-      );
-    });
+  it('rejects a call when neither update is given', async () => {
+    const updateSession = mock();
     const { client, server } = await connect({ updateSession });
 
     const result = await client.callTool({
@@ -187,9 +190,12 @@ describe('session_update', () => {
     expect(result.content).toEqual([
       {
         type: 'text',
-        text: 'session_update requires at least one of directory or model.',
+        text: expect.stringContaining(
+          'session_update requires at least one of directory or model.',
+        ),
       },
     ]);
+    expect(updateSession).not.toHaveBeenCalled();
 
     await client.close();
     await server.close();

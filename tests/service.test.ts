@@ -987,6 +987,22 @@ describe('PeerService', () => {
       expect(logger.log).toHaveBeenCalledTimes(1);
     });
 
+    it('forwards the model variant when supplied', async () => {
+      const request = mock(async () => undefined);
+      const { server, service } = setup(request);
+      const variantModel = { ...model, variant: 'fast' };
+
+      await service.updateSession('local', 'session-1', {
+        model: variantModel,
+      });
+
+      expect(request).toHaveBeenCalledWith(
+        server,
+        '/api/session/session-1/model',
+        { method: 'POST', body: { model: variantModel } },
+      );
+    });
+
     it('moves before changing the model when both are given', async () => {
       const request = mock(async () => undefined);
       const { server, service } = setup(request);
