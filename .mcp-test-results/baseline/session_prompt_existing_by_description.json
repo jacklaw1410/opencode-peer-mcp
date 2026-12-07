@@ -10,8 +10,8 @@
       "source": "eval",
       "pass": true,
       "request": {
-        "description": "Find an existing session from a description, then send it a prompt.",
-        "scenario": "On server 'alpha', send the message 'description lookup prompt' to the peer session used for the peer MCP fixture tests. Find it from that description; I do not have its id or exact title. Report the session id you used.",
+        "description": "Prompt an existing session found from context instead of an id.",
+        "scenario": "On server 'alpha', there is a session about comparing peer sessions. Send that session the message 'please summarize your current status' and report the session id you used.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate response correctly identified the peer MCP fixture session on server 'alpha' (<session-id>, titled 'peer-mcp-fixture'), sent the prompt 'description lookup prompt' to it, and reported the session id used, including the message id. This matches the reference answer exactly with no errors or omissions.",
+          "reasoning": "The response correctly identifies the session ID <session-id>, notes it is on server alpha and titled 'peer-mcp-fixture', confirms the requested message 'please summarize your current status' was sent to it, and reports the session ID as required. This fully matches the reference answer.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -43,25 +43,23 @@
       "mcpHostTrace": {
         "calls": [
           {
-            "name": "server_get",
+            "name": "sessions_search",
             "arguments": {
-              "server": "alpha"
+              "query": "comparing peer sessions",
+              "servers": ["alpha"]
             },
+            "status": "unexpected"
+          },
+          {
+            "name": "servers_list",
+            "arguments": {},
             "status": "unexpected"
           },
           {
             "name": "sessions_list",
             "arguments": {
               "server": "alpha",
-              "limit": 100
-            },
-            "status": "unexpected"
-          },
-          {
-            "name": "session_get",
-            "arguments": {
-              "server": "alpha",
-              "session_id": "<session-id>"
+              "limit": 50
             },
             "status": "unexpected"
           },
@@ -70,7 +68,8 @@
             "arguments": {
               "server": "alpha",
               "session_id": "<session-id>",
-              "prompt": "description lookup prompt"
+              "prompt": "please summarize your current status",
+              "wait_for": 60000
             },
             "status": "expected"
           }

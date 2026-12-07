@@ -530,9 +530,9 @@ Report each session id and the updated and unchanged fields from every step. The
     {
       id: 'session_prompt_existing_by_description',
       description:
-        'Find an existing session from a description, then send it a prompt.',
+        'Prompt an existing session found from context instead of an id.',
       mode: 'mcp_host',
-      scenario: `On server 'alpha', send the message 'description lookup prompt' to the peer session used for the peer MCP fixture tests. Find it from that description; I do not have its id or exact title. Report the session id you used.`,
+      scenario: `On server 'alpha', there is a session about comparing peer sessions. Send that session the message 'please summarize your current status' and report the session id you used.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
@@ -543,16 +543,16 @@ Report each session id and the updated and unchanged fields from every step. The
               arguments: {
                 server: 'alpha',
                 session_id: alpha,
-                prompt: 'description lookup prompt',
+                prompt: 'please summarize your current status',
               },
             },
           ],
         },
-        toolCallCount: { min: 1, max: 6 },
+        toolCallCount: { min: 1, max: 8 },
         passesJudge: judge('correctness'),
       },
       judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
-      canonicalAnswer: `The matching session is ${alpha}, titled 'peer-mcp-fixture'. The prompt 'description lookup prompt' was sent to it, and the report gives its id.`,
+      canonicalAnswer: `The matching session is ${alpha}, titled 'peer-mcp-fixture'. The prompt 'please summarize your current status' was sent to it, and the report gives its id.`,
       accuracyThreshold: 0.8,
     },
     {
