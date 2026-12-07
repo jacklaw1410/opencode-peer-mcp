@@ -924,7 +924,7 @@ describe('PeerService', () => {
     type SessionSnapshot = {
       directory?: string;
       title?: string;
-      archived?: boolean;
+      archived?: boolean | null;
       model?: { providerID: string; id: string; variant?: string };
     };
 
@@ -934,7 +934,8 @@ describe('PeerService', () => {
         data.location = { directory: snapshot.directory };
       }
       if (snapshot.title !== undefined) data.title = snapshot.title;
-      if (snapshot.archived) data.time = { archived: 1 };
+      if (snapshot.archived === true) data.time = { archived: 1 };
+      if (snapshot.archived === null) data.time = { archived: null };
       if (snapshot.model !== undefined) data.model = snapshot.model;
       return { data };
     }
@@ -1276,6 +1277,59 @@ describe('PeerService', () => {
       });
     });
 
+    it('excludes unchanged fields from not_attempted on failure', async () => {
+      const request = mock(async (_server: unknown, path: string) => {
+        if (path === '/api/session/session-1') {
+          throw new Error('metadata boom');
+        }
+        throw new Error(`unexpected write: ${path}`);
+      });
+      const { service, logger } = setup(request, {
+        current: { directory: '/tmp/alt' },
+      });
+
+      await expect(
+        service.updateSession('local', 'session-1', {
+          directory: '/tmp/alt',
+          archived: true,
+          model,
+        }),
+      ).rejects.toThrow(
+        /failed at metadata.*failed fields: archived.*applied: none.*unchanged: directory.*not attempted: model.*retrying is safe.*metadata update failed: metadata boom/,
+      );
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          level: 'error',
+          result:
+            'error: failed=archived; applied=none; unchanged=directory; not_attempted=model; metadata update failed: metadata boom',
+        }),
+      );
+    });
+
+    it('ignores trailing separators when comparing directories', async () => {
+      const request = mock();
+      const { service, logger } = setup(request, {
+        current: { directory: '/tmp/alt/' },
+      });
+
+      const result = await service.updateSession('local', 'session-1', {
+        directory: '/tmp/alt',
+      });
+
+      expect(request).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: [],
+        unchanged: ['directory'],
+      });
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          result: 'success: applied=none; unchanged=directory',
+        }),
+      );
+    });
+
     it('treats a repeated archived true call as unchanged', async () => {
       const request = mock();
       const { service } = setup(request, { current: { archived: true } });
@@ -1295,6 +1349,22 @@ describe('PeerService', () => {
     it('treats a repeated archived false call as unchanged', async () => {
       const request = mock();
       const { service } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        archived: false,
+      });
+
+      expect(request).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: [],
+        unchanged: ['archived'],
+      });
+    });
+
+    it('does not treat a null archived value as archived', async () => {
+      const request = mock();
+      const { service } = setup(request, { current: { archived: null } });
 
       const result = await service.updateSession('local', 'session-1', {
         archived: false,
@@ -1415,7 +1485,7 @@ describe('PeerService', () => {
       await expect(
         service.updateSession('local', 'session-1', { model }),
       ).rejects.toThrow(
-        /Session session-1 read failed; no writes were attempted; retrying is safe: read boom/,
+        /Session session-1 read failed; applied: none; unchanged: none; not attempted: model; no writes were attempted; retrying is safe: read boom/,
       );
       expect(readRequest).toHaveBeenCalledTimes(1);
       expect(request).not.toHaveBeenCalled();
@@ -1427,7 +1497,7 @@ describe('PeerService', () => {
           tool: 'session_update',
           allowlistDecision: 'allowed',
           result:
-            'error: read failed; no writes were attempted; retrying is safe: read boom',
+            'error: read failed; applied=none; unchanged=none; not_attempted=model; no writes were attempted; retrying is safe: read boom',
         }),
       );
     });

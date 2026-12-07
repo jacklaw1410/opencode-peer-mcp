@@ -5,7 +5,7 @@ const sessionTime = z
   .object({
     busy: z.number().optional(),
     idle: z.number().optional(),
-    archived: z.number().optional(),
+    archived: z.number().nullable().optional(),
   })
   .passthrough();
 
@@ -24,10 +24,10 @@ const sessionModel = z
 const session = z
   .object({
     id: z.string().optional(),
-    title: z.string().optional(),
+    title: z.string().nullable().optional(),
     time: sessionTime.optional(),
-    location: sessionLocation.optional(),
-    model: sessionModel.optional(),
+    location: sessionLocation.nullable().optional(),
+    model: sessionModel.nullable().optional(),
   })
   .passthrough();
 

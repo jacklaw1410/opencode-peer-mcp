@@ -507,6 +507,9 @@ test('session_update reports a read failure before any write', async () => {
   const text = toolText(result);
   expect(text).toContain(sessionId);
   expect(text).toContain('read failed');
+  expect(text).toContain('applied: none');
+  expect(text).toContain('unchanged: none');
+  expect(text).toContain('not attempted: directory');
   expect(text).toContain('no writes were attempted');
   expect(text).toContain('retrying is safe');
 
@@ -519,7 +522,7 @@ test('session_update reports a read failure before any write', async () => {
       allowlistDecision: 'allowed',
       level: 'error',
       result: expect.stringContaining(
-        'error: read failed; no writes were attempted; retrying is safe:',
+        'error: read failed; applied=none; unchanged=none; not_attempted=directory; no writes were attempted; retrying is safe:',
       ),
     }),
   );

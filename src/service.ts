@@ -493,35 +493,39 @@ export class PeerService {
     }
 
     const sessionPath = `/api/session/${encodeURIComponent(sessionId)}`;
-    let current: SessionResponse;
-    try {
-      current = await this.parsed(sessionResponseSchema, server, sessionPath);
-    } catch (error) {
-      const detail = errorMessage(error);
-      await this.log(
-        server.id,
-        sessionId,
-        'session_update',
-        gate.decision,
-        'error',
-        `error: read failed; no writes were attempted; retrying is safe: ${detail}`,
-      );
-      throw new Error(
-        `Session ${sessionId} read failed; no writes were attempted; retrying is safe: ${detail}`,
-        { cause: error },
-      );
-    }
-
     const planned: SessionUpdateKind[] = [];
     if (options.directory !== undefined) planned.push('directory');
     if (options.title !== undefined) planned.push('title');
     if (options.archived !== undefined) planned.push('archived');
     if (options.model !== undefined) planned.push('model');
 
+    let current: SessionResponse;
+    try {
+      current = await this.parsed(sessionResponseSchema, server, sessionPath);
+    } catch (error) {
+      const detail = errorMessage(error);
+      const plannedText = listOrNone(planned);
+      await this.log(
+        server.id,
+        sessionId,
+        'session_update',
+        gate.decision,
+        'error',
+        `error: read failed; applied=none; unchanged=none; not_attempted=${plannedText}; no writes were attempted; retrying is safe: ${detail}`,
+      );
+      throw new Error(
+        `Session ${sessionId} read failed; applied: none; unchanged: none; not attempted: ${plannedText}; no writes were attempted; retrying is safe: ${detail}`,
+        { cause: error },
+      );
+    }
+
     const unchanged: SessionUpdateKind[] = [];
+    const currentDirectory = current.data.location?.directory;
     if (
       options.directory !== undefined &&
-      current.data.location?.directory === options.directory
+      currentDirectory !== undefined &&
+      normalizeDirectoryForComparison(currentDirectory) ===
+        normalizeDirectoryForComparison(options.directory)
     ) {
       unchanged.push('directory');
     }
@@ -530,7 +534,7 @@ export class PeerService {
     }
     if (
       options.archived !== undefined &&
-      (current.data.time?.archived !== undefined) === options.archived
+      (typeof current.data.time?.archived === 'number') === options.archived
     ) {
       unchanged.push('archived');
     }
@@ -949,6 +953,14 @@ export class PeerService {
 
 function listOrNone(values: readonly string[]): string {
   return values.length === 0 ? 'none' : values.join(', ');
+}
+
+// Equality ignores trailing separators only. The caller's original value is
+// still sent to the server; this never resolves symlinks, "..", or rewrites.
+function normalizeDirectoryForComparison(value: string): string {
+  if (value === '') return '';
+  const trimmed = value.replace(/\/+$/, '');
+  return trimmed === '' ? '/' : trimmed;
 }
 
 function errorMessage(error: unknown): string {

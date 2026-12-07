@@ -18,7 +18,7 @@ An OpenCode session. Addressed externally as `server_id/session_id`. OpenCode se
 
 ## Session update
 
-A write that moves an existing session to another directory, changes its title or archive state, and/or switches its model without sending a prompt. Requires at least one of those changes. Uses the existing-session write gate, so `create` never authorizes it. After the gate it reads the session, writes only fields that differ, and reports `updated` and `unchanged`. Updates are non-atomic: the call stops at the first failure with no rollback. Retrying re-reads state and skips fields already at target, so it is safe from duplicate effects. There is no compare-and-swap; concurrent writers are last-write-wins.
+A write that moves an existing session to another directory, changes its title or archive state, and/or switches its model without sending a prompt. Requires at least one of those changes. Uses the existing-session write gate, so `create` never authorizes it. After the gate it reads the session, writes only fields that differ, and reports `updated` and `unchanged`. Directory equality ignores trailing separators only; archived matching requires a numeric `time.archived`. Updates are non-atomic: the call stops at the first failure with no rollback. Retrying re-reads state and skips fields already at target, so it is safe from duplicate effects. There is no compare-and-swap; concurrent writers are last-write-wins.
 
 ## Peer bridge
 
