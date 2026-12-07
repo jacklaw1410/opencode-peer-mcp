@@ -238,56 +238,21 @@ test('session_prompt creates in the server default directory when directory is o
   expect(sessionData.data.location?.directory).toBe(`${ROOT}/work`);
 });
 
-test('session_prompt moves and applies the model to an existing session before prompting', async () => {
-  const created = await callTool(client, 'session_create', {
-    server: 'write',
-    directory: `${ROOT}/work`,
-  });
-  expect(created.isError).not.toBe(true);
-  const sessionId = (JSON.parse(toolText(created)) as { data: { id: string } })
-    .data.id;
-
+test('session_prompt rejects session_id and directory together', async () => {
   const result = await callTool(client, 'session_prompt', {
-    server: 'write',
-    session_id: sessionId,
-    prompt: 'moved and modeled session',
+    server: 'alpha',
+    session_id: state.alphaSessionId,
+    prompt: 'nope',
     directory: `${ROOT}/alt`,
-    model: { providerID: 'fixture', id: 'fixture-model' },
-    wait_for: 10000,
   });
-  expect(result.isError).not.toBe(true);
-  const parsed = JSON.parse(toolText(result)) as {
-    awaited: boolean;
-    session_id: string;
-    created: boolean;
-    message: { type: string } | null;
-  };
-  expect(parsed.session_id).toBe(sessionId);
-  expect(parsed.created).toBe(false);
-  expect(parsed.awaited).toBe(true);
-  expect(parsed.message).not.toBeNull();
-
-  const session = await callTool(client, 'session_get', {
-    server: 'write',
-    session_id: sessionId,
-  });
-  const sessionData = JSON.parse(toolText(session)) as {
-    data: { location?: { directory?: string } };
-  };
-  expect(sessionData.data.location?.directory).toBe(`${ROOT}/alt`);
-
-  const messages = await pollTool(
-    client,
-    'session_messages',
-    { server: 'write', session_id: sessionId },
-    (text) => text.includes(FIXTURE_REPLY),
-  );
-  expect(toolText(messages)).toContain(FIXTURE_REPLY);
+  expect(result.isError).toBe(true);
+  expect(toolText(result)).toContain('session_id and directory');
 });
 
 for (const [name, options] of [
   ['title', { title: 'not allowed' }],
   ['agent', { agent: 'build' }],
+  ['model', { model: { providerID: 'fixture', id: 'fixture-model' } }],
 ] as const) {
   test(`session_prompt rejects ${name} together with session_id`, async () => {
     const result = await callTool(client, 'session_prompt', {
@@ -396,16 +361,12 @@ describe('stub server failure paths', () => {
   let server: ResolvedServer;
   let auditDir: string;
   let auditPath: string;
-  let requests: string[];
   let failCreate = false;
   let failPrompt = false;
-  let failMove = false;
-  let failModel = false;
 
   beforeAll(async () => {
     httpServer = createServer((req, res) => {
       res.setHeader('content-type', 'application/json');
-      requests.push(req.url ?? '');
       if (req.method === 'POST' && req.url === '/api/session') {
         if (failCreate) {
           res.statusCode = 500;
@@ -413,24 +374,6 @@ describe('stub server failure paths', () => {
           return;
         }
         res.end(JSON.stringify({ data: { id: 'created-session' } }));
-        return;
-      }
-      if (req.method === 'POST' && req.url?.endsWith('/move')) {
-        if (failMove) {
-          res.statusCode = 500;
-          res.end('move failed');
-          return;
-        }
-        res.end(JSON.stringify({ data: {} }));
-        return;
-      }
-      if (req.method === 'POST' && req.url?.endsWith('/model')) {
-        if (failModel) {
-          res.statusCode = 500;
-          res.end('model failed');
-          return;
-        }
-        res.end(JSON.stringify({ data: {} }));
         return;
       }
       if (req.method === 'POST' && req.url?.endsWith('/prompt')) {
@@ -462,11 +405,8 @@ describe('stub server failure paths', () => {
   });
 
   beforeEach(async () => {
-    requests = [];
     failCreate = false;
     failPrompt = false;
-    failMove = false;
-    failModel = false;
     await writeFile(auditPath, '');
   });
 
@@ -550,52 +490,6 @@ describe('stub server failure paths', () => {
       tool: 'session_prompt',
       created: false,
       result: expect.stringContaining('create failed'),
-    });
-  });
-
-  test('a move failure does not send the prompt and logs created:false', async () => {
-    failMove = true;
-
-    const result = await callStub({
-      server: 'fake',
-      session_id: 'existing-session',
-      prompt: 'hello',
-      directory: '/tmp/moved',
-    });
-
-    expect(result.isError).toBe(true);
-    expect(result.text).toContain('Failed to move session existing-session');
-    expect(requests).toEqual(['/api/session/existing-session/move']);
-    const entries = await auditLines();
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({
-      session: 'existing-session',
-      created: false,
-      result: expect.stringContaining('Failed to move session'),
-    });
-  });
-
-  test('a model failure does not send the prompt and logs created:false', async () => {
-    failModel = true;
-
-    const result = await callStub({
-      server: 'fake',
-      session_id: 'existing-session',
-      prompt: 'hello',
-      model: { providerID: 'fixture', id: 'fixture-model' },
-    });
-
-    expect(result.isError).toBe(true);
-    expect(result.text).toContain(
-      'Failed to set model for session existing-session',
-    );
-    expect(requests).toEqual(['/api/session/existing-session/model']);
-    const entries = await auditLines();
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({
-      session: 'existing-session',
-      created: false,
-      result: expect.stringContaining('Failed to set model'),
     });
   });
 });

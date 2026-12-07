@@ -458,108 +458,26 @@ describe('PeerService', () => {
       });
     });
 
-    it('moves an existing session, then applies the model, then prompts', async () => {
-      const server = createServer(['session-1']);
-      const http = httpFor();
+    it('rejects session_id and directory together', async () => {
+      const http = { request: mock() };
       const service = new PeerService({
-        servers: [server],
+        servers,
         http: http as never,
         writable: true,
-      });
-      const model = { providerID: 'fixture', id: 'fixture-model' };
-
-      await service.promptSession('local', 'session-1', 'hello', {
-        directory: '/tmp/work',
-        model,
-      });
-
-      expect(http.request.mock.calls.map((call) => call[1])).toEqual([
-        '/api/session/session-1/move',
-        '/api/session/session-1/model',
-        '/api/session/session-1/prompt',
-      ]);
-      expect(http.request).toHaveBeenNthCalledWith(
-        1,
-        server,
-        '/api/session/session-1/move',
-        { method: 'POST', body: { directory: '/tmp/work' } },
-      );
-      expect(http.request).toHaveBeenNthCalledWith(
-        2,
-        server,
-        '/api/session/session-1/model',
-        { method: 'POST', body: { model } },
-      );
-    });
-
-    it('does not prompt when moving an existing session fails', async () => {
-      const request = mock(async (_server: unknown, path: string) => {
-        if (path.endsWith('/move')) throw new Error('move boom');
-        return { data: { id: 'msg-1' } };
-      });
-      const logger = { log: mock(async () => undefined) };
-      const service = new PeerService({
-        servers: [createServer(['session-1'])],
-        http: { request } as never,
-        writable: true,
-        logger: logger as never,
       });
 
       await expect(
         service.promptSession('local', 'session-1', 'hello', {
           directory: '/tmp/work',
         }),
-      ).rejects.toThrow(/Failed to move session session-1: error: move boom/);
-      expect(request.mock.calls.map((call) => call[1])).toEqual([
-        '/api/session/session-1/move',
-      ]);
-      expect(logger.log).toHaveBeenCalledWith(
-        expect.objectContaining({
-          session: 'session-1',
-          tool: 'session_prompt',
-          created: false,
-          result: 'Failed to move session session-1: error: move boom',
-        }),
-      );
-    });
-
-    it('does not prompt when changing the model of an existing session fails', async () => {
-      const request = mock(async (_server: unknown, path: string) => {
-        if (path.endsWith('/model')) throw new Error('model boom');
-        return { data: { id: 'msg-1' } };
-      });
-      const logger = { log: mock(async () => undefined) };
-      const service = new PeerService({
-        servers: [createServer(['session-1'])],
-        http: { request } as never,
-        writable: true,
-        logger: logger as never,
-      });
-
-      await expect(
-        service.promptSession('local', 'session-1', 'hello', {
-          model: { providerID: 'fixture', id: 'fixture-model' },
-        }),
-      ).rejects.toThrow(
-        /Failed to set model for session session-1: error: model boom/,
-      );
-      expect(request.mock.calls.map((call) => call[1])).toEqual([
-        '/api/session/session-1/model',
-      ]);
-      expect(logger.log).toHaveBeenCalledWith(
-        expect.objectContaining({
-          session: 'session-1',
-          tool: 'session_prompt',
-          created: false,
-          result:
-            'Failed to set model for session session-1: error: model boom',
-        }),
-      );
+      ).rejects.toThrow(/session_id and directory/);
+      expect(http.request).not.toHaveBeenCalled();
     });
 
     it.each([
       ['title', { title: 'nope' }],
       ['agent', { agent: 'build' }],
+      ['model', { model: { providerID: 'fixture', id: 'fixture-model' } }],
     ])('rejects %s together with session_id', async (_name, options) => {
       const http = { request: mock() };
       const service = new PeerService({

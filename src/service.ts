@@ -421,12 +421,19 @@ export class PeerService {
     sessionId: string | undefined,
     options: PromptOptions,
   ): void {
+    if (sessionId !== undefined && options.directory !== undefined) {
+      throw new Error(
+        'session_id and directory cannot be used together; directory creates a new session.',
+      );
+    }
     if (
       sessionId !== undefined &&
-      (options.title !== undefined || options.agent !== undefined)
+      (options.title !== undefined ||
+        options.agent !== undefined ||
+        options.model !== undefined)
     ) {
       throw new Error(
-        'title and agent create a new session; omit session_id to use them.',
+        'title, agent, and model create a new session; omit session_id to use them.',
       );
     }
   }
@@ -500,12 +507,6 @@ export class PeerService {
         );
         throw new Error(`Write denied: ${gate.decision}`);
       }
-      await this.updateExistingSession(
-        server,
-        targetSessionId,
-        gate.decision,
-        options,
-      );
     }
 
     let response: ActionResponse;
@@ -582,52 +583,6 @@ export class PeerService {
       created,
     );
     return { ...response, session_id: targetSessionId, created };
-  }
-
-  private async updateExistingSession(
-    server: ResolvedServer,
-    sessionId: string,
-    allowlistDecision: string,
-    options: PromptOptions,
-  ): Promise<void> {
-    if (options.directory !== undefined) {
-      try {
-        await this.options.http.request(
-          server,
-          `/api/session/${encodeURIComponent(sessionId)}/move`,
-          { method: 'POST', body: { directory: options.directory } },
-        );
-      } catch (error) {
-        const message = `Failed to move session ${sessionId}: ${describeError(error)}`;
-        await this.logPromptAttempt(
-          server.id,
-          sessionId,
-          allowlistDecision,
-          message,
-          false,
-        );
-        throw new Error(message, { cause: error });
-      }
-    }
-    if (options.model !== undefined) {
-      try {
-        await this.options.http.request(
-          server,
-          `/api/session/${encodeURIComponent(sessionId)}/model`,
-          { method: 'POST', body: { model: options.model } },
-        );
-      } catch (error) {
-        const message = `Failed to set model for session ${sessionId}: ${describeError(error)}`;
-        await this.logPromptAttempt(
-          server.id,
-          sessionId,
-          allowlistDecision,
-          message,
-          false,
-        );
-        throw new Error(message, { cause: error });
-      }
-    }
   }
 
   private async waitForPrompt(
