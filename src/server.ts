@@ -337,7 +337,7 @@ export function createMcpServer(service: PeerService): McpServer {
         .min(1)
         .optional()
         .describe(
-          'Working directory. For a new session it sets the location; for an existing session it moves the session before the prompt. Omit for the server default.',
+          'Working directory. For a new session it sets the location; for an existing session it moves the session before the prompt. Omit to use the server default for a new session, or leave an existing session in place.',
         ),
       title: z
         .string()
