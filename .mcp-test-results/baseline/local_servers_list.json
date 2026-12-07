@@ -26,7 +26,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate correctly identifies that the only available OpenCode server is the local server, matching the reference answer, and provides accurate supporting details from the tool output.",
+          "reasoning": "The candidate correctly identifies that there is exactly one OpenCode server available, the local server, and provides accurate supporting details consistent with the tool output. This fully matches the reference answer.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"

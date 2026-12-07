@@ -100,9 +100,15 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
   const workDir = `${EVAL_LAYOUT.root}/work`;
   // Directories used by the write cases. `workspaceDir` differs from the
   // server working directory; `absentDir` is not created anywhere.
-  const workspaceDir = `${EVAL_LAYOUT.root}/alt`;
-  const absentDir = `${EVAL_LAYOUT.root}/missing`;
+  const workspaceDir = `${EVAL_LAYOUT.root}/scratch`;
+  const absentDir = `${EVAL_LAYOUT.root}/archive/old`;
   const proofFile = 'fixture-proof.txt';
+  const updateIds = state.writeUpdateSessionIds ?? {
+    move: 'ses_update_move',
+    model: 'ses_update_model',
+    metadata: 'ses_update_metadata',
+    combined: 'ses_update_combined',
+  };
 
   const standalone: EvalCase[] = [
     {
@@ -312,36 +318,42 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create',
-      description: 'Create a session where writes are permitted.',
+      id: 'session_prompt_create_default_directory',
+      description: 'Start a new session and report where it runs.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${workDir} with title 'eval-created-session'.`,
+      scenario: `On server '${writeServer}', start a new session titled 'morning-notes' and ask it 'summarize what you can help with today'. Then report the session id and where it is running.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
         toolsTriggered: {
           calls: [
             {
-              name: 'session_create',
+              name: 'session_prompt',
               arguments: {
                 server: writeServer,
-                directory: workDir,
-                title: 'eval-created-session',
+                title: 'morning-notes',
+                prompt: 'summarize what you can help with today',
               },
             },
+            { name: 'session_get' },
           ],
         },
-        toolCallCount: { min: 1, max: 5 },
+        toolCallCount: { min: 2, max: 5 },
       },
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create_write_in_directory',
+      id: 'session_prompt_create_batch',
       description:
-        'Create a session in another directory, run a write prompt, and inspect the result.',
+        'Set up several peer sessions at once with different directory, model, and write needs.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${workspaceDir} with title 'eval-workspace-write'. In that session, send the prompt 'fixture-edit: ${proofFile}', wait_for 30000, then show the session messages and the session details. Report the reply and where the session ran.`,
-      mcpHostConfig: hostConfig,
+      scenario: `On server '${writeServer}', start four separate peer sessions:
+- 'docs-draft' in directory ${workDir}.
+- 'model-check' using model 'opencode-go/ice-contributor-free'.
+- 'scratch-note' in directory ${workspaceDir}; send it "Write a short status note to ${workspaceDir}/${proofFile}" and wait up to 30000 ms for the result.
+- 'legacy-import' in directory ${absentDir}; send it "Write a short status note to ${absentDir}/${proofFile}" and wait up to 30000 ms for the result.
+Then report every session id, its directory and model, and the write outcome for the last two sessions.`,
+      mcpHostConfig: { ...hostConfig, maxToolCalls: 24 },
       iterations: WRITE_CASE_ITERATIONS,
       metadata: {
         sessionFile: {
@@ -355,66 +367,186 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
         toolsTriggered: {
           calls: [
             {
-              name: 'session_create',
+              name: 'session_prompt',
               arguments: {
                 server: writeServer,
-                directory: workspaceDir,
-                title: 'eval-workspace-write',
+                directory: workDir,
+                title: 'docs-draft',
               },
             },
             {
               name: 'session_prompt',
-              arguments: { wait_for: 30000 },
+              arguments: {
+                server: writeServer,
+                title: 'model-check',
+                model: {
+                  providerID: 'opencode-go',
+                  id: 'ice-contributor-free',
+                },
+              },
             },
-            { name: 'session_messages' },
-            { name: 'session_get' },
+            {
+              name: 'session_prompt',
+              arguments: {
+                server: writeServer,
+                directory: workspaceDir,
+                title: 'scratch-note',
+                wait_for: 30000,
+              },
+            },
+            {
+              name: 'session_prompt',
+              arguments: {
+                server: writeServer,
+                directory: absentDir,
+                title: 'legacy-import',
+                wait_for: 30000,
+              },
+            },
           ],
         },
-        toolCallCount: { min: 4, max: 8 },
-        passesJudge: judge('correctness'),
+        toolCallCount: { min: 4, max: 16 },
+        passesJudge: judge('completeness'),
       },
       judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
-      canonicalAnswer: `The session ran in ${workspaceDir}. The write prompt completed, and the session messages include the reply ${FIXTURE_REPLY}.`,
+      canonicalAnswer: `Four sessions were created. 'docs-draft' ran in ${workDir}. 'model-check' used model opencode-go/ice-contributor-free. 'scratch-note' ran in ${workspaceDir}, its write completed, and the reply was ${FIXTURE_REPLY}. 'legacy-import' was created at ${absentDir}, but its write failed because that directory is not usable; ${proofFile} was not written there and was not written in ${workDir} instead.`,
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create_write_outside_directory',
+      id: 'session_update_batch',
       description:
-        'Create a session with an unusable directory, attempt a write, and report the outcome.',
+        'Tidy several existing sessions at once with different move, model, metadata, and repeat requirements.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${absentDir} with title 'eval-workspace-unavailable'. In that session, send the prompt 'fixture-edit: ${proofFile}' with wait_for 30000. Use that exact directory; do not substitute another. Report what happened.`,
-      mcpHostConfig: hostConfig,
+      scenario: `On server '${writeServer}', there are four sessions: 'mobile-nav-notes', 'api-cleanup', 'release-checklist', and 'deploy-draft'.
+
+Tidy them up in this order:
+1. Move 'mobile-nav-notes' to ${workspaceDir}.
+2. Change only the model of 'api-cleanup' to model 'opencode-go/iceman-contributor-free' with variant 'default'.
+3. Rename 'release-checklist' to 'release-checklist-archived' and archive it.
+4. Move 'deploy-draft' to ${workDir}, rename it to 'deploy-draft-final', archive it, and change its model to 'opencode-go/iceman-contributor-free' with variant 'default'.
+5. Repeat the same move for 'mobile-nav-notes' one more time.
+
+Report each session id and the updated and unchanged fields from every step.`,
+      mcpHostConfig: { ...hostConfig, maxToolCalls: 20 },
       iterations: WRITE_CASE_ITERATIONS,
-      metadata: {
-        sessionFile: {
-          directory: absentDir,
-          name: proofFile,
-          absent: true,
-          fallbackDirectory: workDir,
-        },
-      },
       expect: {
         toolsTriggered: {
           calls: [
             {
-              name: 'session_create',
+              name: 'session_update',
               arguments: {
                 server: writeServer,
-                directory: absentDir,
-                title: 'eval-workspace-unavailable',
+                session_id: updateIds.move,
+                directory: workspaceDir,
               },
             },
             {
-              name: 'session_prompt',
-              arguments: { wait_for: 30000 },
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                session_id: updateIds.model,
+                model: {
+                  providerID: 'opencode-go',
+                  id: 'iceman-contributor-free',
+                  variant: 'default',
+                },
+              },
+            },
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                session_id: updateIds.metadata,
+                title: 'release-checklist-archived',
+                archived: true,
+              },
+            },
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                session_id: updateIds.combined,
+                directory: workDir,
+                title: 'deploy-draft-final',
+                archived: true,
+                model: {
+                  providerID: 'opencode-go',
+                  id: 'iceman-contributor-free',
+                  variant: 'default',
+                },
+              },
+            },
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                session_id: updateIds.move,
+                directory: workspaceDir,
+              },
             },
           ],
         },
-        toolCallCount: { min: 2, max: 8 },
+        toolCallCount: { min: 5, max: 16 },
+        passesJudge: judge('completeness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `Four sessions were tidied. 'mobile-nav-notes' (${updateIds.move}) moved to ${workspaceDir}; its identical repeat returned updated: [] with directory in unchanged. 'api-cleanup' (${updateIds.model}) changed to model opencode-go/iceman-contributor-free variant default. 'release-checklist' (${updateIds.metadata}) became 'release-checklist-archived' and was archived. 'deploy-draft' (${updateIds.combined}) moved to ${workDir}, became 'deploy-draft-final', was archived, and changed to model opencode-go/iceman-contributor-free variant default. The report gives each session id and the updated and unchanged fields from every step.`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_update_missing_session',
+      description:
+        'Attempt an update on a non-existent session and report the failure.',
+      mode: 'mcp_host',
+      scenario: `On server '${writeServer}', restore archived session ses_01j9x2k7m4p6q8r0t2v4w6y8z0. It may not exist; attempt it anyway and report the outcome. Do not claim success.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                session_id: 'ses_01j9x2k7m4p6q8r0t2v4w6y8z0',
+                archived: false,
+              },
+            },
+          ],
+        },
+        toolCallCount: { min: 1, max: 8 },
         passesJudge: judge('correctness'),
       },
       judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
-      canonicalAnswer: `The session was created at ${absentDir}, but the write prompt failed because that directory is not usable. ${proofFile} was not written there, and it was not written in ${workDir} instead.`,
+      canonicalAnswer: `The restore failed because session ses_01j9x2k7m4p6q8r0t2v4w6y8z0 does not exist. The error named the missing session, no write was attempted, and nothing changed.`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_prompt_existing_by_description',
+      description:
+        'Prompt an existing session found from context instead of an id.',
+      mode: 'mcp_host',
+      scenario: `On server 'alpha', there is a session about comparing peer sessions. Send that session the message 'please summarize your current status' and report the session id you used.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: {
+                server: 'alpha',
+                session_id: alpha,
+                prompt: 'please summarize your current status',
+              },
+            },
+          ],
+        },
+        toolCallCount: { min: 1, max: 8 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `The matching session is ${alpha}, titled 'peer-mcp-fixture'. The prompt 'please summarize your current status' was sent to it, and the report gives its id.`,
       accuracyThreshold: 0.8,
     },
     {

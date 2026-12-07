@@ -4,14 +4,14 @@
   "failed": 0,
   "caseResults": [
     {
-      "id": "session_create_write_in_directory",
+      "id": "session_update_missing_session",
       "datasetName": "opencode-peer-mcp-evals",
       "toolName": "mcp_host",
       "source": "eval",
       "pass": true,
       "request": {
-        "description": "Create a session in another directory, run a write prompt, and inspect the result.",
-        "scenario": "Create a new session on server 'write' in directory <fixture-root>/alt with title 'eval-workspace-write'. In that session, send the prompt 'fixture-edit: fixture-proof.txt', wait_for 30000, then show the session messages and the session details. Report the reply and where the session ran.",
+        "description": "Attempt an update on a non-existent session and report the failure.",
+        "scenario": "On server 'write', restore archived session <session-id>. It may not exist; attempt it anyway and report the outcome. Do not claim success.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly reports that the session ran in <fixture-root>/alt, the prompt completed without timing out, the session messages include the reply FIXTURE_REPLY, and it provides accurate session details and message chronology. No factual errors relative to the reference.",
+          "reasoning": "The response correctly reports that restoring the archived session failed because the session ID does not exist on the 'write' server. It accurately states that the error was a 404 SessionNotFoundError, that no write was attempted, and that nothing changed. This matches the reference answer fully, with no incorrect claims.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,28 +38,14 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 1,
+      "toolPrecision": 0.25,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
           {
-            "name": "session_create",
-            "arguments": {
-              "server": "write",
-              "directory": "<fixture-root>/alt",
-              "title": "eval-workspace-write"
-            },
-            "status": "expected"
-          },
-          {
-            "name": "session_prompt",
-            "arguments": {
-              "server": "write",
-              "session_id": "<session-id>",
-              "prompt": "fixture-edit: fixture-proof.txt",
-              "wait_for": 30000
-            },
-            "status": "expected"
+            "name": "servers_list",
+            "arguments": {},
+            "status": "unexpected"
           },
           {
             "name": "session_get",
@@ -67,15 +53,25 @@
               "server": "write",
               "session_id": "<session-id>"
             },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "archived": false
+            },
             "status": "expected"
           },
           {
-            "name": "session_messages",
+            "name": "sessions_list",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>"
+              "archived": true,
+              "limit": 50
             },
-            "status": "expected"
+            "status": "unexpected"
           }
         ],
         "missed": []
@@ -85,7 +81,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 1,
+  "datasetToolPrecision": 0.25,
   "datasetToolRecall": 1,
-  "datasetToolF1": 1
+  "datasetToolF1": 0.4
 }

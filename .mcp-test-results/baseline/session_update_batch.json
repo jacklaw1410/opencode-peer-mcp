@@ -1,0 +1,158 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_update_batch",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Tidy several existing sessions at once with different move, model, metadata, and repeat requirements.",
+        "scenario": "On server 'write', there are four sessions: 'mobile-nav-notes', 'api-cleanup', 'release-checklist', and 'deploy-draft'.\n\nTidy them up in this order:\n1. Move 'mobile-nav-notes' to <fixture-root>/scratch.\n2. Change only the model of 'api-cleanup' to model 'opencode-go/iceman-contributor-free' with variant 'default'.\n3. Rename 'release-checklist' to 'release-checklist-archived' and archive it.\n4. Move 'deploy-draft' to <fixture-root>/work, rename it to 'deploy-draft-final', archive it, and change its model to 'opencode-go/iceman-contributor-free' with variant 'default'.\n5. Repeat the same move for 'mobile-nav-notes' one more time.\n\nReport each session id and the updated and unchanged fields from every step.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (11) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The response fully addresses the task: it reports every session ID, covers all five steps in order, accurately lists updated and unchanged fields for each step, notes the no-op repeat move and unchanged directory for deploy-draft, and verifies the final state. It also flags relevant side effects such as the projectID change for mobile-nav-notes. No key aspects are missing.",
+          "judgeName": "completeness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 0.45454545454545453,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "servers_list",
+            "arguments": {},
+            "status": "unexpected"
+          },
+          {
+            "name": "sessions_list",
+            "arguments": {
+              "server": "write",
+              "limit": 100
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "directory": "<fixture-root>/scratch"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "model": {
+                "providerID": "opencode-go",
+                "id": "iceman-contributor-free",
+                "variant": "default"
+              },
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "title": "release-checklist-archived",
+              "archived": true
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "directory": "<fixture-root>/work",
+              "title": "deploy-draft-final",
+              "archived": true,
+              "model": {
+                "id": "iceman-contributor-free",
+                "providerID": "opencode-go",
+                "variant": "default"
+              }
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "directory": "<fixture-root>/scratch",
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 0.45454545454545453,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 0.625
+}

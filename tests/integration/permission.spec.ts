@@ -13,23 +13,26 @@ afterAll(async () => {
   await client.close();
 });
 
-test('permission denies session creation by default', async () => {
-  const result = await callTool(client, 'session_create', {
+test('permission denies prompt-first creation by default', async () => {
+  const result = await callTool(client, 'session_prompt', {
     server: 'beta',
     directory: `${ROOT}/work`,
     title: 'should-not-be-created',
+    prompt: 'should-not-run',
   });
   expect(result.isError).toBe(true);
   expect(toolText(result)).toContain('Write denied');
 });
 
-test('permission allows an allowlisted session', async () => {
-  const result = await callTool(client, 'session_create', {
+test('permission allows create-and-prompt through the create token', async () => {
+  const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     directory: `${ROOT}/work`,
     title: 'allowed-write-fixture',
+    prompt: 'allowed-write-fixture',
   });
   expect(result.isError).not.toBe(true);
+  expect(JSON.parse(toolText(result))).toMatchObject({ created: true });
 });
 
 test('permission denies session_prompt on a non-allowlisted session', async () => {

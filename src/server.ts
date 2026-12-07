@@ -41,9 +41,6 @@ const sessionUpdateArg = z
       .describe('Archive the session with true or restore it with false.'),
     model: modelArg.describe('New model for the session.'),
   })
-  .refine((value) => hasSessionUpdateFields(value), {
-    message: SESSION_UPDATE_REQUIRED_MESSAGE,
-  })
   .describe('Provide directory, title, archived, model, or a combination.');
 
 export function createMcpServer(service: PeerService): McpServer {
@@ -303,41 +300,6 @@ export function createMcpServer(service: PeerService): McpServer {
   );
 
   server.tool(
-    'session_create',
-    'Create a session on one server. Omit the server argument when exactly one server is available.',
-    {
-      server: serverArg,
-      directory: z
-        .string()
-        .min(1)
-        .describe('Working directory for the session.'),
-      title: z.string().optional().describe('Session title.'),
-      agent: z.string().optional().describe('Agent name to use.'),
-      model: modelArg,
-    },
-    {
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: false,
-      openWorldHint: false,
-    },
-    async ({ server, directory, title, agent, model }) => {
-      try {
-        return jsonResult(
-          await service.createSession(server, {
-            directory,
-            title,
-            agent,
-            model,
-          }),
-        );
-      } catch (error) {
-        return errorResult(error);
-      }
-    },
-  );
-
-  server.tool(
     'session_prompt',
     'Prompt a session on one server. Omit session_id to create a session and send the first prompt to it. Omit the server argument when exactly one server is available.',
     {
@@ -421,6 +383,9 @@ export function createMcpServer(service: PeerService): McpServer {
       },
     },
     async ({ server, session_id, directory, title, archived, model }) => {
+      if (!hasSessionUpdateFields({ directory, title, archived, model })) {
+        return errorResult(new Error(SESSION_UPDATE_REQUIRED_MESSAGE));
+      }
       try {
         return jsonResult(
           await service.updateSession(server, session_id, {

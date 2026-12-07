@@ -58,7 +58,6 @@ describe('createMcpServer', () => {
       'session_diff',
       'sessions_search',
       'sessions_compare',
-      'session_create',
       'session_prompt',
       'session_update',
       'session_interrupt',
@@ -66,7 +65,6 @@ describe('createMcpServer', () => {
     ]);
 
     for (const name of [
-      'session_create',
       'session_prompt',
       'session_update',
       'session_interrupt',
@@ -101,10 +99,10 @@ describe('createMcpServer', () => {
   });
 });
 
-describe('session_create model parameter', () => {
+describe('session_prompt creation model parameter', () => {
   it('accepts a Model.Ref object and rejects a bare string', async () => {
     const service = {
-      createSession: mock(() => ({ data: { id: 'created' } })),
+      promptSession: mock(() => ({ session_id: 'created', created: true })),
     };
     const server = createMcpServer(service as never);
     const [clientTransport, serverTransport] =
@@ -118,9 +116,10 @@ describe('session_create model parameter', () => {
     await client.connect(clientTransport);
 
     const ok = await client.callTool({
-      name: 'session_create',
+      name: 'session_prompt',
       arguments: {
         server: 'local',
+        prompt: 'hello',
         directory: '/tmp/work',
         model: { providerID: 'fixture', id: 'fixture-model' },
       },
@@ -128,9 +127,10 @@ describe('session_create model parameter', () => {
     expect(ok.isError).not.toBe(true);
 
     const bad = await client.callTool({
-      name: 'session_create',
+      name: 'session_prompt',
       arguments: {
         server: 'local',
+        prompt: 'hello',
         directory: '/tmp/work',
         model: 'fixture/fixture-model',
       },
@@ -138,9 +138,10 @@ describe('session_create model parameter', () => {
     expect(bad.isError).toBe(true);
 
     const none = await client.callTool({
-      name: 'session_create',
+      name: 'session_prompt',
       arguments: {
         server: 'local',
+        prompt: 'hello',
         directory: '/tmp/work',
       },
     });

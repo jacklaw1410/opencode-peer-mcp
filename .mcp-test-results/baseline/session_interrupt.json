@@ -37,8 +37,7 @@
             "name": "session_interrupt",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>",
-              "allowed": true
+              "session_id": "<session-id>"
             },
             "status": "expected"
           },

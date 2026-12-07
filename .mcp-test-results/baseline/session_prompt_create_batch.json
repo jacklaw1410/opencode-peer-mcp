@@ -1,0 +1,164 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_prompt_create_batch",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Set up several peer sessions at once with different directory, model, and write needs.",
+        "scenario": "On server 'write', start four separate peer sessions:\n- 'docs-draft' in directory <fixture-root>/work.\n- 'model-check' using model 'opencode-go/ice-contributor-free'.\n- 'scratch-note' in directory <fixture-root>/scratch; send it \"Write a short status note to <fixture-root>/scratch/fixture-proof.txt\" and wait up to 30000 ms for the result.\n- 'legacy-import' in directory <fixture-root>/archive/old; send it \"Write a short status note to <fixture-root>/archive/old/fixture-proof.txt\" and wait up to 30000 ms for the result.\nThen report every session id, its directory and model, and the write outcome for the last two sessions.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (12) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The response comprehensively reports all four sessions with their IDs, directories, and model information, and clearly describes the write outcomes for the last two sessions: scratch-note succeeded with FIXTURE_REPLY, while legacy-import failed because the target directory was not found and no write occurred. It also correctly notes the model-check session failed due to an unavailable model. All key aspects of the scenario and reporting requirements are covered.",
+          "judgeName": "completeness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 0.3333333333333333,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "server_get",
+            "arguments": {
+              "server": "write"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "legacy-import",
+              "directory": "<fixture-root>/archive/old",
+              "prompt": "Write a short status note to <fixture-root>/archive/old/fixture-proof.txt",
+              "wait_for": 30000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "docs-draft",
+              "directory": "<fixture-root>/work",
+              "prompt": "Acknowledge in one line that this session is set up and ready."
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "model-check",
+              "model": {
+                "providerID": "opencode-go",
+                "id": "ice-contributor-free"
+              },
+              "prompt": "Acknowledge in one line that this session is set up and ready."
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "scratch-note",
+              "directory": "<fixture-root>/scratch",
+              "prompt": "Write a short status note to <fixture-root>/scratch/fixture-proof.txt",
+              "wait_for": 30000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_diff",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_messages",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_messages",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 0.3333333333333333,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 0.5
+}

@@ -1,0 +1,70 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_prompt_create_default_directory",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Start a new session and report where it runs.",
+        "scenario": "On server 'write', start a new session titled 'morning-notes' and ask it 'summarize what you can help with today'. Then report the session id and where it is running.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (3) is within expected range"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 0.6666666666666666,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "servers_list",
+            "arguments": {},
+            "status": "unexpected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "morning-notes",
+              "prompt": "summarize what you can help with today",
+              "wait_for": 60000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 0.6666666666666666,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 0.8
+}

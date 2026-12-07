@@ -54,12 +54,18 @@ test('servers_list reports the implicit local server without a config file', asy
 });
 
 test('local server writes without a config file', async () => {
-  const result = await callTool(client, 'session_create', {
+  const result = await callTool(client, 'session_prompt', {
     directory: join(ROOT, 'work'),
     title: 'local-write-fixture',
+    prompt: 'local-write-fixture',
   });
   expect(result.isError).not.toBe(true);
-  expect(toolText(result)).toContain('local-write-fixture');
+  const body = JSON.parse(toolText(result)) as {
+    session_id?: string;
+    created?: boolean;
+  };
+  expect(body.created).toBe(true);
+  expect(body.session_id).toBeDefined();
 });
 
 test('server_get and session reads work with an omitted server', async () => {

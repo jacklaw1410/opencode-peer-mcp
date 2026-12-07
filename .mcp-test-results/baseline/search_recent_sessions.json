@@ -11,7 +11,7 @@
       "pass": true,
       "request": {
         "description": "Search and filter sessions by topic and recency.",
-        "scenario": "Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is 2026-12-03T13:55:56.342Z, so a session was updated in the last 10 hours when its time.updated is at least 1796270156342. Report the ids that qualify. Do not call servers_list, sessions_list, session_get, or session_status.",
+        "scenario": "Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is 2026-12-07T08:21:36.347Z, so a session was updated in the last 10 hours when its time.updated is at least 1796595696347. Report the ids that qualify. Do not call servers_list, sessions_list, session_get, or session_status.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -28,9 +28,9 @@
         },
         "judge": {
           "pass": true,
-          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
-          "score": 1,
-          "reasoning": "The candidate response correctly reports both qualifying session IDs from alpha and beta, verifies they meet the last-10-hours threshold, and matches the reference answer. It used a single sessions_search call and did not call any forbidden tools.",
+          "details": "Judge passed with score 0.75 (mean of 3 reps: [0.75, 0.75, 0.75])",
+          "score": 0.75,
+          "reasoning": "The candidate correctly reports both qualifying session IDs and their servers, and correctly applies the cutoff threshold. However, its relative-time approximations are wrong: the alpha session was updated about 24 seconds before the stated current time, and beta about 22 minutes before, not roughly 8h20m/8h40m ago. This is a minor factual inaccuracy but the core answer is correct.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -67,8 +67,7 @@
               {
                 "name": "sessions_search",
                 "arguments": {
-                  "query": "peer-mcp-fixture",
-                  "limit": 50
+                  "query": "peer-mcp-fixture"
                 },
                 "status": "expected"
               }

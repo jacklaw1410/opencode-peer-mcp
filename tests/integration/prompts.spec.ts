@@ -162,7 +162,7 @@ function auditEntries(): Array<Record<string, unknown>> {
 }
 
 test('session_prompt creates in an explicit directory with creation options and waits', async () => {
-  const directory = `${ROOT}/alt`;
+  const directory = `${ROOT}/scratch`;
   const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     prompt: 'hello created session',
@@ -243,7 +243,7 @@ test('session_prompt rejects session_id and directory together', async () => {
     server: 'alpha',
     session_id: state.alphaSessionId,
     prompt: 'nope',
-    directory: `${ROOT}/alt`,
+    directory: `${ROOT}/scratch`,
   });
   expect(result.isError).toBe(true);
   expect(toolText(result)).toContain('session_id and directory');
