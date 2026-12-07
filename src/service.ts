@@ -1,7 +1,7 @@
 import type { ZodType } from 'zod';
 import type { ResolvedServer } from './types.js';
 import { HttpClient, type HttpRequestOptions } from './http.js';
-import { Logger, type LogEntry } from './logger.js';
+import { Logger, type LogEntry, type LogLevel } from './logger.js';
 import { evaluatePermission, type PermissionResult } from './permission.js';
 import { signPrompt } from './signature.js';
 import {
@@ -81,6 +81,36 @@ export interface SessionUpdateOptions {
 }
 
 export type SessionUpdateKind = 'directory' | 'title' | 'archived' | 'model';
+
+type SessionUpdateStep = 'directory' | 'metadata' | 'model';
+
+type SessionMetadataField = Extract<SessionUpdateKind, 'title' | 'archived'>;
+
+const SESSION_UPDATE_STEP_DETAIL: Record<SessionUpdateStep, string> = {
+  directory: 'directory update failed',
+  metadata: 'metadata update failed',
+  model: 'model update failed',
+};
+
+interface SessionUpdateState {
+  server: ResolvedServer;
+  sessionId: string;
+  allowlistDecision: string;
+  planned: SessionUpdateKind[];
+  applied: SessionUpdateKind[];
+}
+
+export const SESSION_UPDATE_REQUIRED_MESSAGE =
+  'session_update requires at least one of directory, title, archived, or model.';
+
+export function hasSessionUpdateFields(options: SessionUpdateOptions): boolean {
+  return (
+    options.directory !== undefined ||
+    options.title !== undefined ||
+    options.archived !== undefined ||
+    options.model !== undefined
+  );
+}
 
 export interface SessionUpdateResult {
   session_id: string;
@@ -229,6 +259,7 @@ export class PeerService {
         sessionId,
         'session_schedule',
         gate.decision,
+        'warn',
         'denied',
       );
       throw new Error(`Write denied: ${gate.decision}`);
@@ -254,6 +285,7 @@ export class PeerService {
           sessionId,
           'session_schedule',
           gate.decision,
+          'info',
           'success',
         );
       } catch (error) {
@@ -263,6 +295,7 @@ export class PeerService {
           sessionId,
           'session_schedule',
           gate.decision,
+          'error',
           `error: ${msg}`,
         );
       }
@@ -273,6 +306,7 @@ export class PeerService {
       sessionId,
       'session_schedule',
       gate.decision,
+      'error',
       'scheduled',
     );
     return { scheduled: true, fires_at: fireAt, delay_ms: fireIn };
@@ -403,6 +437,7 @@ export class PeerService {
         '__create__',
         'session_create',
         gate.decision,
+        'warn',
         'denied',
       );
       throw new Error(`Write denied: ${gate.decision}`);
@@ -417,6 +452,7 @@ export class PeerService {
         '__create__',
         'session_create',
         gate.decision,
+        'error',
         result,
       );
       throw error;
@@ -426,6 +462,7 @@ export class PeerService {
       response.data.id ?? '__create__',
       'session_create',
       gate.decision,
+      'info',
       'success',
     );
     return response;
@@ -436,15 +473,8 @@ export class PeerService {
     sessionId: string,
     options: SessionUpdateOptions,
   ): Promise<SessionUpdateResult> {
-    if (
-      options.directory === undefined &&
-      options.title === undefined &&
-      options.archived === undefined &&
-      options.model === undefined
-    ) {
-      throw new Error(
-        'session_update requires at least one of directory, title, archived, or model.',
-      );
+    if (!hasSessionUpdateFields(options)) {
+      throw new Error(SESSION_UPDATE_REQUIRED_MESSAGE);
     }
     const server = this.resolveServer(serverId);
     const gate = this.writeGate(server, sessionId);
@@ -454,6 +484,7 @@ export class PeerService {
         sessionId,
         'session_update',
         gate.decision,
+        'warn',
         'denied',
       );
       throw new Error(`Write denied: ${gate.decision}`);
@@ -465,80 +496,48 @@ export class PeerService {
     if (options.archived !== undefined) planned.push('archived');
     if (options.model !== undefined) planned.push('model');
 
-    const updated: SessionUpdateKind[] = [];
+    const state: SessionUpdateState = {
+      server,
+      sessionId,
+      allowlistDecision: gate.decision,
+      planned,
+      applied: [],
+    };
+    const sessionPath = `/api/session/${encodeURIComponent(sessionId)}`;
+
     if (options.directory !== undefined) {
-      try {
-        await this.options.http.request(
-          server,
-          `/api/session/${encodeURIComponent(sessionId)}/move`,
-          { method: 'POST', body: { directory: options.directory } },
-        );
-      } catch (error) {
-        await this.failSessionUpdate(
-          server,
-          sessionId,
-          gate.decision,
-          planned,
-          updated,
-          'directory',
-          ['directory'],
-          `directory update failed: ${errorMessage(error)}`,
-          error,
-        );
-      }
-      updated.push('directory');
+      const directory = options.directory;
+      await this.applySessionUpdateStep(state, 'directory', ['directory'], () =>
+        this.options.http.request(server, `${sessionPath}/move`, {
+          method: 'POST',
+          body: { directory },
+        }),
+      );
     }
 
-    const metadataFields: SessionUpdateKind[] = [];
+    const metadataFields: SessionMetadataField[] = [];
     if (options.title !== undefined) metadataFields.push('title');
     if (options.archived !== undefined) metadataFields.push('archived');
     if (metadataFields.length > 0) {
       const body: { title?: string; archived?: boolean } = {};
       if (options.title !== undefined) body.title = options.title;
       if (options.archived !== undefined) body.archived = options.archived;
-      try {
-        await this.options.http.request(
-          server,
-          `/api/session/${encodeURIComponent(sessionId)}`,
-          { method: 'PATCH', body },
-        );
-      } catch (error) {
-        await this.failSessionUpdate(
-          server,
-          sessionId,
-          gate.decision,
-          planned,
-          updated,
-          'metadata',
-          metadataFields,
-          `metadata update failed: ${errorMessage(error)}`,
-          error,
-        );
-      }
-      updated.push(...metadataFields);
+      await this.applySessionUpdateStep(state, 'metadata', metadataFields, () =>
+        this.options.http.request(server, sessionPath, {
+          method: 'PATCH',
+          body,
+        }),
+      );
     }
 
     if (options.model !== undefined) {
-      try {
-        await this.options.http.request(
-          server,
-          `/api/session/${encodeURIComponent(sessionId)}/model`,
-          { method: 'POST', body: { model: options.model } },
-        );
-      } catch (error) {
-        await this.failSessionUpdate(
-          server,
-          sessionId,
-          gate.decision,
-          planned,
-          updated,
-          'model',
-          ['model'],
-          `model update failed: ${errorMessage(error)}`,
-          error,
-        );
-      }
-      updated.push('model');
+      const model = options.model;
+      await this.applySessionUpdateStep(state, 'model', ['model'], () =>
+        this.options.http.request(server, `${sessionPath}/model`, {
+          method: 'POST',
+          body: { model },
+        }),
+      );
     }
 
     await this.log(
@@ -546,38 +545,57 @@ export class PeerService {
       sessionId,
       'session_update',
       gate.decision,
-      `success: applied=${listOrNone(updated)}`,
+      'info',
+      `success: applied=${listOrNone(state.applied)}`,
     );
-    return { session_id: sessionId, updated };
+    return { session_id: sessionId, updated: state.applied };
+  }
+
+  private async applySessionUpdateStep(
+    state: SessionUpdateState,
+    step: SessionUpdateStep,
+    fields: SessionUpdateKind[],
+    request: () => Promise<unknown>,
+  ): Promise<void> {
+    try {
+      await request();
+    } catch (error) {
+      await this.failSessionUpdate(
+        state,
+        step,
+        fields,
+        `${SESSION_UPDATE_STEP_DETAIL[step]}: ${errorMessage(error)}`,
+        error,
+      );
+    }
+    state.applied.push(...fields);
   }
 
   private async failSessionUpdate(
-    server: ResolvedServer,
-    sessionId: string,
-    allowlistDecision: string,
-    planned: SessionUpdateKind[],
-    applied: SessionUpdateKind[],
-    failedStep: string,
+    state: SessionUpdateState,
+    failedStep: SessionUpdateStep,
     failedFields: SessionUpdateKind[],
     detail: string,
     cause: unknown,
   ): Promise<never> {
-    const notAttempted = planned.filter(
-      (field) => !applied.includes(field) && !failedFields.includes(field),
+    const notAttempted = state.planned.filter(
+      (field) =>
+        !state.applied.includes(field) && !failedFields.includes(field),
     );
-    const appliedText = listOrNone(applied);
+    const appliedText = listOrNone(state.applied);
     const failedText = listOrNone(failedFields);
     const notAttemptedText = listOrNone(notAttempted);
-    const result = `${applied.length > 0 ? 'partial' : 'error'}: failed=${failedText}; applied=${appliedText}; not_attempted=${notAttemptedText}; ${detail}`;
+    const result = `${state.applied.length > 0 ? 'partial' : 'error'}: failed=${failedText}; applied=${appliedText}; not_attempted=${notAttemptedText}; ${detail}`;
     await this.log(
-      server.id,
-      sessionId,
+      state.server.id,
+      state.sessionId,
       'session_update',
-      allowlistDecision,
+      state.allowlistDecision,
+      'error',
       result,
     );
     throw new Error(
-      `Session ${sessionId} update failed at ${failedStep}; failed fields: ${failedText}; applied: ${appliedText}; not attempted: ${notAttemptedText}; no rollback was performed: ${detail}`,
+      `Session ${state.sessionId} update failed at ${failedStep}; failed fields: ${failedText}; applied: ${appliedText}; not attempted: ${notAttemptedText}; no rollback was performed: ${detail}`,
       { cause },
     );
   }
@@ -622,6 +640,7 @@ export class PeerService {
           server.id,
           '__create__',
           gate.decision,
+          'warn',
           'denied',
           false,
         );
@@ -640,6 +659,7 @@ export class PeerService {
           server.id,
           '__create__',
           gate.decision,
+          'error',
           describeError(error),
           false,
         );
@@ -653,6 +673,7 @@ export class PeerService {
           server.id,
           '__create__',
           gate.decision,
+          'error',
           describeError(error),
           false,
         );
@@ -667,6 +688,7 @@ export class PeerService {
           server.id,
           targetSessionId,
           gate.decision,
+          'warn',
           'denied',
           false,
         );
@@ -689,6 +711,7 @@ export class PeerService {
         server.id,
         targetSessionId,
         gate.decision,
+        'error',
         result,
         created,
       );
@@ -714,6 +737,7 @@ export class PeerService {
           server.id,
           targetSessionId,
           gate.decision,
+          'info',
           'success',
           created,
         );
@@ -733,6 +757,7 @@ export class PeerService {
           server.id,
           targetSessionId,
           gate.decision,
+          'error',
           message,
           created,
         );
@@ -744,6 +769,7 @@ export class PeerService {
       server.id,
       targetSessionId,
       gate.decision,
+      'info',
       'success',
       created,
     );
@@ -775,6 +801,7 @@ export class PeerService {
     server: string,
     session: string,
     allowlistDecision: string,
+    level: LogLevel,
     result: string,
     created: boolean,
   ): Promise<void> {
@@ -783,6 +810,7 @@ export class PeerService {
       session,
       'session_prompt',
       allowlistDecision,
+      level,
       result,
       created,
     );
@@ -809,6 +837,7 @@ export class PeerService {
           sessionId,
           'session_interrupt',
           gate.decision,
+          'info',
           result,
         );
         return response;
@@ -819,6 +848,7 @@ export class PeerService {
           sessionId,
           'session_interrupt',
           gate.decision,
+          'error',
           result,
         );
         throw error;
@@ -829,6 +859,7 @@ export class PeerService {
       sessionId,
       'session_interrupt',
       gate.decision,
+      'warn',
       result,
     );
     throw new Error(`Write denied: ${gate.decision}`);
@@ -839,15 +870,10 @@ export class PeerService {
     session: string,
     tool: string,
     allowlistDecision: string,
+    level: LogLevel,
     result: string,
     created?: boolean,
   ): Promise<void> {
-    const level =
-      result === 'success' || result.startsWith('success:')
-        ? 'info'
-        : result.startsWith('denied')
-          ? 'warn'
-          : 'error';
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level,

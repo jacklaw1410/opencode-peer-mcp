@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import type { PeerService } from './service.js';
+import {
+  hasSessionUpdateFields,
+  SESSION_UPDATE_REQUIRED_MESSAGE,
+  type PeerService,
+} from './service.js';
 
 const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -37,17 +41,9 @@ const sessionUpdateArg = z
       .describe('Archive the session with true or restore it with false.'),
     model: modelArg.describe('New model for the session.'),
   })
-  .refine(
-    (value) =>
-      value.directory !== undefined ||
-      value.title !== undefined ||
-      value.archived !== undefined ||
-      value.model !== undefined,
-    {
-      message:
-        'session_update requires at least one of directory, title, archived, or model.',
-    },
-  )
+  .refine((value) => hasSessionUpdateFields(value), {
+    message: SESSION_UPDATE_REQUIRED_MESSAGE,
+  })
   .describe('Provide directory, title, archived, model, or a combination.');
 
 export function createMcpServer(service: PeerService): McpServer {
