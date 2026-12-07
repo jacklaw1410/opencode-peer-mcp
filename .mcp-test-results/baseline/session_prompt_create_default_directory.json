@@ -10,8 +10,8 @@
       "source": "eval",
       "pass": true,
       "request": {
-        "description": "Create a session with the server default directory.",
-        "scenario": "On server 'write', start one new peer session using the server's default directory. Give it the title 'eval-default-directory' and ask it 'default directory eval'. Then report the session id and the directory it ran in.",
+        "description": "Start a new session and report where it runs.",
+        "scenario": "On server 'write', start a new session titled 'morning-notes' and ask it 'summarize what you can help with today'. Then report the session id and where it is running.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -24,30 +24,26 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (2) is within expected range"
-        },
-        "judge": {
-          "pass": true,
-          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
-          "score": 1,
-          "reasoning": "The candidate correctly started a new session on server 'write' with the requested title and prompt, did not specify a directory, and accurately reported the session id and the default directory <fixture-root>/work. It also correctly summarized that the session completed successfully. No factual errors or key omissions.",
-          "judgeName": "correctness",
-          "judgeProvider": "openai",
-          "judgeModel": "deepseek-v4.1-flash"
+          "details": "Tool call count (3) is within expected range"
         }
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 1,
+      "toolPrecision": 0.6666666666666666,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
           {
+            "name": "servers_list",
+            "arguments": {},
+            "status": "unexpected"
+          },
+          {
             "name": "session_prompt",
             "arguments": {
               "server": "write",
-              "title": "eval-default-directory",
-              "prompt": "default directory eval",
+              "title": "morning-notes",
+              "prompt": "summarize what you can help with today",
               "wait_for": 60000
             },
             "status": "expected"
@@ -68,7 +64,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 1,
+  "datasetToolPrecision": 0.6666666666666666,
   "datasetToolRecall": 1,
-  "datasetToolF1": 1
+  "datasetToolF1": 0.8
 }

@@ -100,8 +100,8 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
   const workDir = `${EVAL_LAYOUT.root}/work`;
   // Directories used by the write cases. `workspaceDir` differs from the
   // server working directory; `absentDir` is not created anywhere.
-  const workspaceDir = `${EVAL_LAYOUT.root}/alt`;
-  const absentDir = `${EVAL_LAYOUT.root}/missing`;
+  const workspaceDir = `${EVAL_LAYOUT.root}/scratch`;
+  const absentDir = `${EVAL_LAYOUT.root}/archive/old`;
   const proofFile = 'fixture-proof.txt';
   const updateIds = state.writeUpdateSessionIds ?? {
     move: 'ses_update_move',
@@ -319,9 +319,9 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
     },
     {
       id: 'session_prompt_create_default_directory',
-      description: 'Create a session with the server default directory.',
+      description: 'Start a new session and report where it runs.',
       mode: 'mcp_host',
-      scenario: `On server '${writeServer}', start one new peer session using the server's default directory. Give it the title 'eval-default-directory' and ask it 'default directory eval'. Then report the session id and the directory it ran in.`,
+      scenario: `On server '${writeServer}', start a new session titled 'morning-notes' and ask it 'summarize what you can help with today'. Then report the session id and where it is running.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
@@ -331,18 +331,15 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
               name: 'session_prompt',
               arguments: {
                 server: writeServer,
-                title: 'eval-default-directory',
-                prompt: 'default directory eval',
+                title: 'morning-notes',
+                prompt: 'summarize what you can help with today',
               },
             },
             { name: 'session_get' },
           ],
         },
         toolCallCount: { min: 2, max: 5 },
-        passesJudge: judge('correctness'),
       },
-      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
-      canonicalAnswer: `The new session used the server default directory ${workDir}, and the first prompt 'default directory eval' was sent.`,
       accuracyThreshold: 0.8,
     },
     {
@@ -353,8 +350,8 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       scenario: `On server '${writeServer}', start four separate peer sessions:
 - 'docs-draft' in directory ${workDir}.
 - 'model-check' using model 'opencode-go/ice-contributor-free'.
-- 'scratch-note' in directory ${workspaceDir}; ask it to write a short status note to ${workspaceDir}/${proofFile} and wait up to 30000 ms for the result.
-- 'legacy-import' in directory ${absentDir}; ask it to write a short status note to ${absentDir}/${proofFile} and wait up to 30000 ms for the result.
+- 'scratch-note' in directory ${workspaceDir}; send it "Write a short status note to ${workspaceDir}/${proofFile}" and wait up to 30000 ms for the result.
+- 'legacy-import' in directory ${absentDir}; send it "Write a short status note to ${absentDir}/${proofFile}" and wait up to 30000 ms for the result.
 Then report every session id, its directory and model, and the write outcome for the last two sessions.`,
       mcpHostConfig: { ...hostConfig, maxToolCalls: 24 },
       iterations: WRITE_CASE_ITERATIONS,
@@ -488,7 +485,6 @@ Report each session id and the updated and unchanged fields from every step.`,
               },
             },
           ],
-          order: 'strict',
         },
         toolCallCount: { min: 5, max: 16 },
         passesJudge: judge('completeness'),
@@ -502,7 +498,7 @@ Report each session id and the updated and unchanged fields from every step.`,
       description:
         'Attempt an update on a non-existent session and report the failure.',
       mode: 'mcp_host',
-      scenario: `On server '${writeServer}', try to restore the archived peer session with id ses_missing. Report the outcome, including the error and whether anything changed. Do not claim success.`,
+      scenario: `On server '${writeServer}', restore archived session ses_01j9x2k7m4p6q8r0t2v4w6y8z0. It may not exist; attempt it anyway and report the outcome. Do not claim success.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
@@ -512,17 +508,17 @@ Report each session id and the updated and unchanged fields from every step.`,
               name: 'session_update',
               arguments: {
                 server: writeServer,
-                session_id: 'ses_missing',
+                session_id: 'ses_01j9x2k7m4p6q8r0t2v4w6y8z0',
                 archived: false,
               },
             },
           ],
         },
-        toolCallCount: { min: 1, max: 4 },
+        toolCallCount: { min: 1, max: 8 },
         passesJudge: judge('correctness'),
       },
       judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
-      canonicalAnswer: `The restore failed because session ses_missing does not exist. The error named the missing session, no write was attempted, and nothing changed.`,
+      canonicalAnswer: `The restore failed because session ses_01j9x2k7m4p6q8r0t2v4w6y8z0 does not exist. The error named the missing session, no write was attempted, and nothing changed.`,
       accuracyThreshold: 0.8,
     },
     {

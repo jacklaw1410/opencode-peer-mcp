@@ -11,7 +11,7 @@
       "pass": true,
       "request": {
         "description": "Set up several peer sessions at once with different directory, model, and write needs.",
-        "scenario": "On server 'write', start four separate peer sessions:\n- 'docs-draft' in directory <fixture-root>/work.\n- 'model-check' using model 'opencode-go/ice-contributor-free'.\n- 'scratch-note' in directory <fixture-root>/alt; ask it to write a short status note to <fixture-root>/alt/fixture-proof.txt and wait up to 30000 ms for the result.\n- 'legacy-import' in directory <fixture-root>/missing; ask it to write a short status note to <fixture-root>/missing/fixture-proof.txt and wait up to 30000 ms for the result.\nThen report every session id, its directory and model, and the write outcome for the last two sessions.",
+        "scenario": "On server 'write', start four separate peer sessions:\n- 'docs-draft' in directory <fixture-root>/work.\n- 'model-check' using model 'opencode-go/ice-contributor-free'.\n- 'scratch-note' in directory <fixture-root>/scratch; send it \"Write a short status note to <fixture-root>/scratch/fixture-proof.txt\" and wait up to 30000 ms for the result.\n- 'legacy-import' in directory <fixture-root>/archive/old; send it \"Write a short status note to <fixture-root>/archive/old/fixture-proof.txt\" and wait up to 30000 ms for the result.\nThen report every session id, its directory and model, and the write outcome for the last two sessions.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -24,13 +24,13 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (11) is within expected range"
+          "details": "Tool call count (12) is within expected range"
         },
         "judge": {
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response comprehensively addresses the task: it reports all four session IDs, their directories, and models, including the requested model for 'model-check'. It also reports the write outcomes for the last two sessions: 'scratch-note' succeeded with the expected FIXTURE_REPLY and no timeout, while 'legacy-import' failed because the target directory was missing, so no note was written. Minor caveats such as the empty session diff for scratch-note are appropriately noted without omitting the key results.",
+          "reasoning": "The response comprehensively reports all four sessions with their IDs, directories, and model information, and clearly describes the write outcomes for the last two sessions: scratch-note succeeded with FIXTURE_REPLY, while legacy-import failed because the target directory was not found and no write occurred. It also correctly notes the model-check session failed due to an unavailable model. All key aspects of the scenario and reporting requirements are covered.",
           "judgeName": "completeness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,7 +38,7 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 0.36363636363636365,
+      "toolPrecision": 0.3333333333333333,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
@@ -53,9 +53,20 @@
             "name": "session_prompt",
             "arguments": {
               "server": "write",
+              "title": "legacy-import",
+              "directory": "<fixture-root>/archive/old",
+              "prompt": "Write a short status note to <fixture-root>/archive/old/fixture-proof.txt",
+              "wait_for": 30000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
               "title": "docs-draft",
               "directory": "<fixture-root>/work",
-              "prompt": "Reply with a one-line acknowledgement. Do not create or modify any files."
+              "prompt": "Acknowledge in one line that this session is set up and ready."
             },
             "status": "expected"
           },
@@ -68,28 +79,17 @@
                 "providerID": "opencode-go",
                 "id": "ice-contributor-free"
               },
-              "prompt": "Reply with a one-line acknowledgement. Do not create or modify any files."
+              "prompt": "Acknowledge in one line that this session is set up and ready."
             },
             "status": "expected"
           },
           {
             "name": "session_prompt",
             "arguments": {
-              "directory": "<fixture-root>/missing",
-              "prompt": "Write a short status note to <fixture-root>/missing/fixture-proof.txt confirming this session is active, then report done.",
-              "server": "write",
-              "title": "legacy-import",
-              "wait_for": 30000
-            },
-            "status": "expected"
-          },
-          {
-            "name": "session_prompt",
-            "arguments": {
-              "directory": "<fixture-root>/alt",
-              "prompt": "Write a short status note to <fixture-root>/alt/fixture-proof.txt confirming this session is active, then report done.",
               "server": "write",
               "title": "scratch-note",
+              "directory": "<fixture-root>/scratch",
+              "prompt": "Write a short status note to <fixture-root>/scratch/fixture-proof.txt",
               "wait_for": 30000
             },
             "status": "expected"
@@ -119,7 +119,7 @@
             "status": "unexpected"
           },
           {
-            "name": "session_get",
+            "name": "session_diff",
             "arguments": {
               "server": "write",
               "session_id": "<session-id>"
@@ -130,17 +130,23 @@
             "name": "session_messages",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>",
-              "limit": 10
+              "session_id": "<session-id>"
             },
             "status": "unexpected"
           },
           {
-            "name": "session_diff",
+            "name": "session_messages",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>",
-              "context": 2
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
             },
             "status": "unexpected"
           }
@@ -152,7 +158,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 0.36363636363636365,
+  "datasetToolPrecision": 0.3333333333333333,
   "datasetToolRecall": 1,
-  "datasetToolF1": 0.5333333333333333
+  "datasetToolF1": 0.5
 }

@@ -33,7 +33,7 @@ test('session_get returns the fixture session', async () => {
 });
 
 test('session_prompt creation places the session in the requested directory', async () => {
-  const directory = `${ROOT}/alt`;
+  const directory = `${ROOT}/scratch`;
   const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     directory,
@@ -88,7 +88,7 @@ test('sessions_compare returns both sessions', async () => {
 });
 
 test('session_prompt creation does not fall back when the directory does not exist', async () => {
-  const directory = `${ROOT}/missing`;
+  const directory = `${ROOT}/archive/old`;
   const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     directory,

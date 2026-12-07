@@ -239,7 +239,7 @@ export async function startFixtures(
   }
   await rm(layout.root, { recursive: true, force: true });
   await mkdir(`${layout.root}/work`, { recursive: true });
-  await mkdir(`${layout.root}/alt`, { recursive: true });
+  await mkdir(`${layout.root}/scratch`, { recursive: true });
   await writeFile(rootMarker, 'eval root\n');
   execFileSync('git', ['init', '-q'], { cwd: `${layout.root}/work` });
   execFileSync(

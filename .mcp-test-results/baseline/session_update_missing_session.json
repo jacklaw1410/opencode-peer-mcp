@@ -11,7 +11,7 @@
       "pass": true,
       "request": {
         "description": "Attempt an update on a non-existent session and report the failure.",
-        "scenario": "On server 'write', try to restore the archived peer session with id <session-id>. Report the outcome, including the error and whether anything changed. Do not claim success.",
+        "scenario": "On server 'write', restore archived session <session-id>. It may not exist; attempt it anyway and report the outcome. Do not claim success.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -24,13 +24,13 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (2) is within expected range"
+          "details": "Tool call count (4) is within expected range"
         },
         "judge": {
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly reports that the restore failed because the session was not found, cites the HTTP 404 SessionNotFoundError, confirms that no write was attempted, and states that nothing changed. It aligns fully with the reference answer and does not claim success.",
+          "reasoning": "The response correctly reports that restoring the archived session failed because the session ID does not exist on the 'write' server. It accurately states that the error was a 404 SessionNotFoundError, that no write was attempted, and that nothing changed. This matches the reference answer fully, with no incorrect claims.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,10 +38,23 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 0.5,
+      "toolPrecision": 0.25,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
+          {
+            "name": "servers_list",
+            "arguments": {},
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
           {
             "name": "session_update",
             "arguments": {
@@ -52,10 +65,11 @@
             "status": "expected"
           },
           {
-            "name": "session_get",
+            "name": "sessions_list",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>"
+              "archived": true,
+              "limit": 50
             },
             "status": "unexpected"
           }
@@ -67,7 +81,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 0.5,
+  "datasetToolPrecision": 0.25,
   "datasetToolRecall": 1,
-  "datasetToolF1": 0.6666666666666666
+  "datasetToolF1": 0.4
 }

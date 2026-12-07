@@ -198,7 +198,7 @@ test('session_prompt creation without model keeps server default', async () => {
 test('session_update moves the session before changing its model', async () => {
   const sessionId = await createWriteSession('session-update-fixture');
 
-  const directory = `${ROOT}/alt`;
+  const directory = `${ROOT}/scratch`;
   const model = { providerID: 'fixture', id: 'fixture-model' };
   const result = await callTool(client, 'session_update', {
     server: 'write',
@@ -231,7 +231,7 @@ test('session_update moves the session before changing its model', async () => {
 
 test('session_update moves only the directory', async () => {
   const sessionId = await createWriteSession('session-update-move-only');
-  const directory = `${ROOT}/alt`;
+  const directory = `${ROOT}/scratch`;
 
   const result = await callTool(client, 'session_update', {
     server: 'write',
@@ -524,7 +524,7 @@ test('session_update reports a read failure before any write', async () => {
   const result = await callTool(client, 'session_update', {
     server: 'write',
     session_id: sessionId,
-    directory: `${ROOT}/alt`,
+    directory: `${ROOT}/scratch`,
   });
   expect(result.isError).toBe(true);
   const text = toolText(result);
