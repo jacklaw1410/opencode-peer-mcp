@@ -918,6 +918,249 @@ describe('PeerService', () => {
     });
   });
 
+  describe('updateSession', () => {
+    const model = { providerID: 'fixture', id: 'fixture-model' };
+
+    function setup(
+      request: ReturnType<typeof mock>,
+      options: { writable?: boolean; allowlist?: string[] } = {},
+    ) {
+      const server = {
+        ...servers[0],
+        allowlist: options.allowlist ?? ['session-1'],
+      };
+      const logger = { log: mock(async () => undefined) };
+      const service = new PeerService({
+        servers: [server],
+        http: { request } as never,
+        writable: options.writable ?? true,
+        logger: logger as never,
+      });
+      return { server, service, logger };
+    }
+
+    it('moves a session when only directory is given', async () => {
+      const request = mock(async () => undefined);
+      const { server, service, logger } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        directory: '/tmp/alt',
+      });
+
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledWith(
+        server,
+        '/api/session/session-1/move',
+        { method: 'POST', body: { directory: '/tmp/alt' } },
+      );
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['directory'],
+      });
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          server: 'local',
+          session: 'session-1',
+          tool: 'session_update',
+          allowlistDecision: 'allowed',
+          result: 'success',
+        }),
+      );
+    });
+
+    it('changes the model when only model is given', async () => {
+      const request = mock(async () => undefined);
+      const { server, service, logger } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        model,
+      });
+
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledWith(
+        server,
+        '/api/session/session-1/model',
+        { method: 'POST', body: { model } },
+      );
+      expect(result).toEqual({ session_id: 'session-1', updated: ['model'] });
+      expect(logger.log).toHaveBeenCalledTimes(1);
+    });
+
+    it('moves before changing the model when both are given', async () => {
+      const request = mock(async () => undefined);
+      const { server, service } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        directory: '/tmp/alt',
+        model,
+      });
+
+      expect(request).toHaveBeenNthCalledWith(
+        1,
+        server,
+        '/api/session/session-1/move',
+        { method: 'POST', body: { directory: '/tmp/alt' } },
+      );
+      expect(request).toHaveBeenNthCalledWith(
+        2,
+        server,
+        '/api/session/session-1/model',
+        { method: 'POST', body: { model } },
+      );
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['directory', 'model'],
+      });
+    });
+
+    it('rejects a call with neither directory nor model', async () => {
+      const request = mock();
+      const { service, logger } = setup(request);
+
+      await expect(
+        service.updateSession('local', 'session-1', {}),
+      ).rejects.toThrow(/at least one of directory or model/);
+      expect(request).not.toHaveBeenCalled();
+      expect(logger.log).not.toHaveBeenCalled();
+    });
+
+    it('denies the update when writes are disabled', async () => {
+      const request = mock();
+      const { service, logger } = setup(request, { writable: false });
+
+      await expect(
+        service.updateSession('local', 'session-1', { directory: '/tmp/alt' }),
+      ).rejects.toThrow(/Write denied: writes disabled/);
+      expect(request).not.toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: 'session-1',
+          tool: 'session_update',
+          result: 'denied',
+        }),
+      );
+    });
+
+    it('denies the update for a non-allowlisted session', async () => {
+      const request = mock();
+      const { service, logger } = setup(request, { allowlist: ['other'] });
+
+      await expect(
+        service.updateSession('local', 'session-1', { model }),
+      ).rejects.toThrow(/Write denied: session not allowlisted/);
+      expect(request).not.toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not let the create token authorize an update', async () => {
+      const request = mock();
+      const { service } = setup(request, { allowlist: ['create'] });
+
+      await expect(
+        service.updateSession('local', 'session-1', { model }),
+      ).rejects.toThrow(/Write denied: session not allowlisted/);
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it('does not let the create token authorize the literal session id "create"', async () => {
+      const request = mock();
+      const { service } = setup(request, { allowlist: ['create'] });
+
+      await expect(
+        service.updateSession('local', 'create', { model }),
+      ).rejects.toThrow(/Write denied: session not allowlisted/);
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it('allows the literal session id "create" through the wildcard', async () => {
+      const request = mock(async () => undefined);
+      const { service } = setup(request, { allowlist: ['*'] });
+
+      await expect(
+        service.updateSession('local', 'create', { model }),
+      ).resolves.toEqual({ session_id: 'create', updated: ['model'] });
+    });
+
+    it('reports a directory failure and does not attempt the model update', async () => {
+      const request = mock(async () => {
+        throw new Error('move boom');
+      });
+      const { service, logger } = setup(request);
+
+      await expect(
+        service.updateSession('local', 'session-1', {
+          directory: '/tmp/alt',
+          model,
+        }),
+      ).rejects.toThrow(/session-1.*directory update failed: move boom/);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: 'session-1',
+          tool: 'session_update',
+          result: 'error: directory update failed: move boom',
+        }),
+      );
+    });
+
+    it('reports a model failure when only model is given', async () => {
+      const request = mock(async () => {
+        throw new Error('model boom');
+      });
+      const { service, logger } = setup(request);
+
+      await expect(
+        service.updateSession('local', 'session-1', { model }),
+      ).rejects.toThrow(/session-1.*model update failed: model boom/);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: 'session-1',
+          tool: 'session_update',
+          result: 'error: model update failed: model boom',
+        }),
+      );
+    });
+
+    it('reports partial success when move succeeds and model fails', async () => {
+      const request = mock(async (_server: unknown, path: string) => {
+        if (path.endsWith('/move')) return undefined;
+        throw new Error('model boom');
+      });
+      const { service, logger } = setup(request);
+
+      const error = await service
+        .updateSession('local', 'session-1', {
+          directory: '/tmp/alt',
+          model,
+        })
+        .then(
+          () => undefined,
+          (reason: unknown) => reason as Error,
+        );
+
+      expect(error).toBeInstanceOf(Error);
+      const message = (error as Error).message;
+      expect(message).toContain('session-1');
+      expect(message).toMatch(/directory update was applied/i);
+      expect(message).toContain('model update failed: model boom');
+      expect(message).not.toMatch(/success/);
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: 'session-1',
+          tool: 'session_update',
+          result: 'partial: directory applied; model failed: model boom',
+        }),
+      );
+    });
+  });
+
   describe('schedulePrompt', () => {
     it('schedules a prompt with a relative delay', async () => {
       const http = { request: mock(async () => ({ ok: true })) };

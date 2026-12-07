@@ -65,6 +65,12 @@ Prompt an existing session by id with `session_id`.
 
 Creating needs global write enablement plus the `create` allowlist token (or `*`). That create decision also authorizes the first prompt. The `create` token never authorizes an existing session. Every result includes `session_id` and `created`.
 
+## Update workflows
+
+Update an existing session with `session_update` when you need to change its working directory or model without sending a prompt. Pass at least one of `directory` or `model`; when both are present, the directory move runs first. It uses the existing-session write gate, so the `create` token never authorizes an update. Success returns `session_id` and `updated` in applied order.
+
+A partial success is reported explicitly: when the move succeeds but the model change fails, the error names the session, says the directory was applied, and names the model step as failed.
+
 ## Cross-machine use
 
 Create `~/.config/opencode-peer-mcp/servers.yaml` only when you want additional machines:
@@ -94,7 +100,7 @@ When a config file exists, discovery does not run and only configured servers ar
 | ------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Servers       | `servers_list`, `server_get`                                                                                                | Discover available targets and descriptions. |
 | Read          | `sessions_list`, `session_get`, `session_status`, `session_messages`, `session_diff`, `sessions_search`, `sessions_compare` | Never mutate OpenCode state.                 |
-| Write (gated) | `session_create`, `session_prompt`, `session_interrupt`, `session_schedule`                                                 | Require the write gate and allowlist.        |
+| Write (gated) | `session_create`, `session_prompt`, `session_update`, `session_interrupt`, `session_schedule`                               | Require the write gate and allowlist.        |
 
 Full parameters and return shapes: [docs/tools.md](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/tools.md).
 

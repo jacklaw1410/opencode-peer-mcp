@@ -47,6 +47,7 @@ describe('createMcpServer', () => {
       'sessions_compare',
       'session_create',
       'session_prompt',
+      'session_update',
       'session_interrupt',
       'session_schedule',
     ]);
@@ -54,6 +55,7 @@ describe('createMcpServer', () => {
     for (const name of [
       'session_create',
       'session_prompt',
+      'session_update',
       'session_interrupt',
       'session_schedule',
     ]) {
@@ -120,6 +122,74 @@ describe('session_create model parameter', () => {
       },
     });
     expect(none.isError).not.toBe(true);
+
+    await client.close();
+    await server.close();
+  });
+});
+
+describe('session_update', () => {
+  async function connect(service: unknown) {
+    const server = createMcpServer(service as never);
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client(
+      { name: 'test', version: '1.0.0' },
+      { capabilities: {} },
+    );
+    await client.connect(clientTransport);
+    return { client, server };
+  }
+
+  it('forwards directory and model updates', async () => {
+    const updateSession = mock(() => ({
+      session_id: 'session-1',
+      updated: ['directory', 'model'],
+    }));
+    const { client, server } = await connect({ updateSession });
+    const model = { providerID: 'fixture', id: 'fixture-model' };
+
+    const result = await client.callTool({
+      name: 'session_update',
+      arguments: {
+        server: 'local',
+        session_id: 'session-1',
+        directory: '/tmp/alt',
+        model,
+      },
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(updateSession).toHaveBeenCalledWith('local', 'session-1', {
+      directory: '/tmp/alt',
+      model,
+    });
+
+    await client.close();
+    await server.close();
+  });
+
+  it('returns the service error when neither update is given', async () => {
+    const updateSession = mock(() => {
+      throw new Error(
+        'session_update requires at least one of directory or model.',
+      );
+    });
+    const { client, server } = await connect({ updateSession });
+
+    const result = await client.callTool({
+      name: 'session_update',
+      arguments: { server: 'local', session_id: 'session-1' },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      {
+        type: 'text',
+        text: 'session_update requires at least one of directory or model.',
+      },
+    ]);
 
     await client.close();
     await server.close();

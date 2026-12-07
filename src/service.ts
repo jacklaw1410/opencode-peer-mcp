@@ -73,6 +73,18 @@ export interface SessionDiffOptions {
   context?: number;
 }
 
+export interface SessionUpdateOptions {
+  directory?: string;
+  model?: { providerID: string; id: string; variant?: string };
+}
+
+export type SessionUpdateKind = 'directory' | 'model';
+
+export interface SessionUpdateResult {
+  session_id: string;
+  updated: SessionUpdateKind[];
+}
+
 export interface PromptSignatureOptions {
   callerSessionId?: string;
 }
@@ -417,6 +429,101 @@ export class PeerService {
     return response;
   }
 
+  async updateSession(
+    serverId: string | undefined,
+    sessionId: string,
+    options: SessionUpdateOptions,
+  ): Promise<SessionUpdateResult> {
+    if (options.directory === undefined && options.model === undefined) {
+      throw new Error(
+        'session_update requires at least one of directory or model.',
+      );
+    }
+    const server = this.resolveServer(serverId);
+    const gate = this.writeGate(server, sessionId);
+    if (!gate.allowed) {
+      await this.log(
+        server.id,
+        sessionId,
+        'session_update',
+        gate.decision,
+        'denied',
+      );
+      throw new Error(`Write denied: ${gate.decision}`);
+    }
+
+    const updated: SessionUpdateKind[] = [];
+    if (options.directory !== undefined) {
+      try {
+        await this.options.http.request(
+          server,
+          `/api/session/${encodeURIComponent(sessionId)}/move`,
+          { method: 'POST', body: { directory: options.directory } },
+        );
+      } catch (error) {
+        const message = errorMessage(error);
+        await this.log(
+          server.id,
+          sessionId,
+          'session_update',
+          gate.decision,
+          `error: directory update failed: ${message}`,
+        );
+        throw new Error(
+          `Session ${sessionId} update failed: directory update failed: ${message}`,
+          { cause: error },
+        );
+      }
+      updated.push('directory');
+    }
+
+    if (options.model !== undefined) {
+      try {
+        await this.options.http.request(
+          server,
+          `/api/session/${encodeURIComponent(sessionId)}/model`,
+          { method: 'POST', body: { model: options.model } },
+        );
+      } catch (error) {
+        const message = errorMessage(error);
+        if (updated.includes('directory')) {
+          await this.log(
+            server.id,
+            sessionId,
+            'session_update',
+            gate.decision,
+            `partial: directory applied; model failed: ${message}`,
+          );
+          throw new Error(
+            `Session ${sessionId} moved to ${options.directory}, but the model update failed: ${message}. The directory update was applied; the model update was not.`,
+            { cause: error },
+          );
+        }
+        await this.log(
+          server.id,
+          sessionId,
+          'session_update',
+          gate.decision,
+          `error: model update failed: ${message}`,
+        );
+        throw new Error(
+          `Session ${sessionId} update failed: model update failed: ${message}`,
+          { cause: error },
+        );
+      }
+      updated.push('model');
+    }
+
+    await this.log(
+      server.id,
+      sessionId,
+      'session_update',
+      gate.decision,
+      'success',
+    );
+    return { session_id: sessionId, updated };
+  }
+
   private validatePromptArguments(
     sessionId: string | undefined,
     options: PromptOptions,
@@ -697,8 +804,12 @@ export class PeerService {
   }
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function describeError(error: unknown): string {
-  return `error: ${error instanceof Error ? error.message : String(error)}`;
+  return `error: ${errorMessage(error)}`;
 }
 
 function parseDelay(input: string): number {

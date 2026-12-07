@@ -383,6 +383,39 @@ export function createMcpServer(service: PeerService): McpServer {
   );
 
   server.tool(
+    'session_update',
+    'Move an existing session to a new directory and/or switch its model without sending a prompt. Requires at least one of directory or model. Uses the existing-session write gate; the create token does not apply.',
+    {
+      server: serverArg,
+      session_id: z.string().min(1).describe('Session id on that server.'),
+      directory: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('New working directory for the session.'),
+      model: modelArg.describe('New model for the session.'),
+    },
+    {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    async ({ server, session_id, directory, model }) => {
+      try {
+        return jsonResult(
+          await service.updateSession(server, session_id, {
+            directory,
+            model,
+          }),
+        );
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.tool(
     'session_interrupt',
     'Interrupt a session on one server. Omit the server argument when exactly one server is available.',
     {

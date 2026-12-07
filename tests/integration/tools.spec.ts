@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { callTool, connectClient, toolText } from './client.js';
-import { ROOT, SERVERS } from './fixtures.js';
+import { callTool, connectClient, pollTool, toolText } from './client.js';
+import { ROOT, SERVERS, readState } from './fixtures.js';
+
+const state = readState();
 
 let client: Client;
 beforeAll(async () => {
@@ -26,6 +28,7 @@ test('lists the expected tools', async () => {
     'sessions_compare',
     'session_create',
     'session_prompt',
+    'session_update',
     'session_interrupt',
     'session_schedule',
   ];
@@ -91,4 +94,87 @@ test('session_create without model keeps server default', async () => {
   expect(result.isError).not.toBe(true);
   const parsed = JSON.parse(toolText(result)) as { data?: { model?: unknown } };
   expect(parsed.data?.model).toBeUndefined();
+});
+
+test('session_update moves the session before changing its model', async () => {
+  const created = await callTool(client, 'session_create', {
+    server: 'write',
+    directory: `${ROOT}/work`,
+    title: 'session-update-fixture',
+  });
+  expect(created.isError).not.toBe(true);
+  const sessionId = (
+    JSON.parse(toolText(created)) as { data?: { id?: string } }
+  ).data?.id;
+  expect(sessionId).toBeDefined();
+
+  const directory = `${ROOT}/alt`;
+  const model = { providerID: 'fixture', id: 'fixture-model' };
+  const result = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: sessionId,
+    directory,
+    model,
+  });
+  expect(result.isError).not.toBe(true);
+  expect(JSON.parse(toolText(result))).toEqual({
+    session_id: sessionId,
+    updated: ['directory', 'model'],
+  });
+
+  const updated = await pollTool(
+    client,
+    'session_get',
+    { server: 'write', session_id: sessionId },
+    (text) => text.includes(`"directory": "${directory}"`),
+  );
+  expect(updated.isError).not.toBe(true);
+  expect(JSON.parse(toolText(updated))).toMatchObject({
+    data: {
+      id: sessionId,
+      location: { directory },
+      model: { providerID: 'fixture', id: 'fixture-model' },
+    },
+  });
+});
+
+test('session_update requires an update and uses the existing-session gate', async () => {
+  const neither = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: state.writeSessionId,
+  });
+  expect(neither.isError).toBe(true);
+  expect(toolText(neither)).toMatch(/at least one of directory or model/);
+
+  const notAllowlisted = await callTool(client, 'session_update', {
+    server: 'beta',
+    session_id: state.betaSessionId,
+    model: { providerID: 'fixture', id: 'fixture-model' },
+  });
+  expect(notAllowlisted.isError).toBe(true);
+  expect(toolText(notAllowlisted)).toMatch(
+    /Write denied: session not allowlisted/,
+  );
+
+  const createToken = await callTool(client, 'session_update', {
+    server: 'alpha',
+    session_id: 'create',
+    model: { providerID: 'fixture', id: 'fixture-model' },
+  });
+  expect(createToken.isError).toBe(true);
+  expect(toolText(createToken)).toMatch(
+    /Write denied: session not allowlisted/,
+  );
+});
+
+test('session_update names the failed step and session id', async () => {
+  const sessionId = 'ses_missing';
+  const result = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: sessionId,
+    directory: `${ROOT}/alt`,
+  });
+  expect(result.isError).toBe(true);
+  expect(toolText(result)).toContain(sessionId);
+  expect(toolText(result)).toMatch(/directory update failed/);
 });

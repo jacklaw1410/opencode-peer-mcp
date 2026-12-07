@@ -16,6 +16,10 @@ The startup path that finds the local server when no config file exists. Reads t
 
 An OpenCode session. Addressed externally as `server_id/session_id`. OpenCode sessions do not natively communicate with each other.
 
+## Session update
+
+A write that moves an existing session to another directory and/or switches its model without sending a prompt. Requires at least one of those two changes. Uses the existing-session write gate, so `create` never authorizes it.
+
 ## Peer bridge
 
 The external MCP role of this project: list, read, compare, and optionally interact with sessions across available servers. It is a bridge only, not an orchestrator.
