@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response accurately confirms the session exists and correctly provides its title 'peer-mcp-fixture', along with other details consistent with the tool output. No factual errors.",
+          "reasoning": "The candidate correctly retrieved and displayed the requested session, confirming it exists and identifying its title as 'peer-mcp-fixture.' The additional details match the tool output and do not contradict the reference answer.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"

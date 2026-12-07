@@ -24,13 +24,13 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (2) is within expected range"
+          "details": "Tool call count (3) is within expected range"
         },
         "judge": {
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate correctly created a new session on the 'write' server via session_prompt without session_id, sending the prompt 'update metadata setup'. It then called session_update on that same session to set the title to 'eval-updated-title' and archived to true, without sending another prompt. The reported result matches the reference exactly: updated fields ['title', 'archived'] and unchanged []. All requirements were fulfilled with no errors or omissions.",
+          "reasoning": "The candidate correctly created a new session on server 'write' by calling session_prompt without a session_id using the prompt 'update metadata setup', then called session_update on that same session to set title to 'eval-updated-title' and archived to true without sending another prompt. The tool output confirms updated: [\"title\", \"archived\"] and unchanged: [], matching the reference answer exactly. The final report accurately summarizes these results.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,10 +38,17 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 1,
+      "toolPrecision": 0.6666666666666666,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
+          {
+            "name": "server_get",
+            "arguments": {
+              "server": "write"
+            },
+            "status": "unexpected"
+          },
           {
             "name": "session_prompt",
             "arguments": {
@@ -68,7 +75,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 1,
+  "datasetToolPrecision": 0.6666666666666666,
   "datasetToolRecall": 1,
-  "datasetToolF1": 1
+  "datasetToolF1": 0.8
 }

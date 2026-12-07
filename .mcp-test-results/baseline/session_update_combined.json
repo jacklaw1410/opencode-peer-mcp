@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate response correctly performed the task: it created a new session via session_prompt on server 'write' with the prompt 'update combined setup', then applied a single session_update call returning updated: [\"directory\", \"title\", \"archived\", \"model\"] and unchanged: []. This matches the reference answer exactly, and the reported field values (directory, title, archived, model with variant) align with the scenario requirements. No inaccuracies or omissions.",
+          "reasoning": "The response correctly performs the requested session creation and single session_update call, then reports the exact result: updated fields are directory, title, archived, and model, with no unchanged fields. This matches the reference answer.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -46,7 +46,8 @@
             "name": "session_prompt",
             "arguments": {
               "server": "write",
-              "prompt": "update combined setup"
+              "prompt": "update combined setup",
+              "wait_for": 30000
             },
             "status": "expected"
           },

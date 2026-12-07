@@ -72,75 +72,6 @@
           "mcpHostTrace": {
             "calls": [
               {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
-              {
-                "name": "server_get",
-                "arguments": {
-                  "server": "alpha"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "server_get",
-                "arguments": {
-                  "server": "alpha"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "server_get",
-                "arguments": {
-                  "server": "alpha"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "server_get",
-                "arguments": {
-                  "server": "alpha"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
                 "name": "server_get",
                 "arguments": {
                   "server": "alpha"
@@ -177,6 +108,70 @@
                 "arguments": {},
                 "status": "unexpected"
               },
+              {
+                "name": "server_get",
+                "arguments": {
+                  "server": "alpha"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "server_get",
+                "arguments": {
+                  "server": "alpha"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "server_get",
+                "arguments": {
+                  "server": "alpha"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "server_get",
+                "arguments": {
+                  "server": "alpha"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
               {
                 "name": "server_get",
                 "arguments": {

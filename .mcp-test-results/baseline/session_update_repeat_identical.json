@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response accurately reports the first session_update returned updated: [\"title\", \"archived\"] with unchanged: [], and the second identical call returned updated: [] with unchanged: [\"title\", \"archived\"]. This matches the reference answer completely.",
+          "reasoning": "The candidate response correctly created a new session via session_prompt without a session_id, then called session_update twice with identical arguments. It accurately reports the first call returned updated: [\"title\", \"archived\"] with unchanged: [], and the second identical call wrote nothing, returning updated: [] with unchanged: [\"title\", \"archived\"]. This fully matches the reference answer and the scenario requirements, including the idempotency behavior, with no errors or omissions.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"

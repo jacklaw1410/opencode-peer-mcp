@@ -34,7 +34,8 @@
             "arguments": {
               "server": "write",
               "session_id": "<session-id>",
-              "prompt": "eval workflow check"
+              "prompt": "eval workflow check",
+              "wait_for": 300000
             },
             "status": "expected"
           },

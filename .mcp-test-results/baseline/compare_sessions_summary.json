@@ -26,7 +26,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response fully addresses the question by comparing both sessions, explicitly noting that their titles are identical ('peer-mcp-fixture'), and summarizing the activity differences: alpha has busy/idle timestamps and a succeeded outcome, while beta shows no lifecycle activity beyond creation. This covers all key points comprehensively.",
+          "reasoning": "The response comprehensively addresses the requested comparison: it confirms the titles are identical ('peer-mcp-fixture') and summarizes activity differences in detail, including creation timing, update/activity status, busy/idle interval, and outcome. This covers all key points in the question and reference answer.",
           "judgeName": "completeness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -41,10 +41,10 @@
           {
             "name": "sessions_compare",
             "arguments": {
-              "session_a": "<session-id>",
               "server_a": "alpha",
-              "session_b": "<session-id>",
-              "server_b": "beta"
+              "session_a": "<session-id>",
+              "server_b": "beta",
+              "session_b": "<session-id>"
             },
             "status": "expected"
           }
@@ -66,25 +66,6 @@
               {
                 "name": "sessions_compare",
                 "arguments": {
-                  "server_a": "alpha",
-                  "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
                   "session_a": "<session-id>",
                   "server_a": "alpha",
                   "session_b": "<session-id>",
@@ -102,63 +83,107 @@
           "mcpHostTrace": {
             "calls": [
               {
-                "name": "sessions_compare",
-                "arguments": {
-                  "server_a": "alpha",
-                  "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
-                  "session_a": "<session-id>",
-                  "server_a": "alpha",
-                  "session_b": "<session-id>",
-                  "server_b": "beta"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
-                  "server_a": "alpha",
-                  "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "session_status",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
+                "name": "servers_list",
+                "arguments": {},
                 "status": "unexpected"
               },
               {
-                "name": "session_status",
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "session_a": "<session-id>",
+                  "server_a": "alpha",
+                  "session_b": "<session-id>",
+                  "server_b": "beta"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "session_a": "<session-id>",
+                  "server_a": "alpha",
+                  "session_b": "<session-id>",
+                  "server_b": "beta"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_get",
                 "arguments": {
                   "server": "beta",
                   "session_id": "<session-id>"
@@ -166,39 +191,20 @@
                 "status": "unexpected"
               },
               {
-                "name": "session_messages",
+                "name": "session_get",
                 "arguments": {
-                  "server": "beta",
-                  "session_id": "<session-id>",
-                  "limit": 20
+                  "server": "alpha",
+                  "session_id": "<session-id>"
                 },
                 "status": "unexpected"
               },
               {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>",
-                  "limit": 20
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
                 "name": "sessions_compare",
                 "arguments": {
-                  "session_a": "<session-id>",
                   "server_a": "alpha",
-                  "session_b": "<session-id>",
-                  "server_b": "beta"
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
                 },
                 "status": "expected"
               }
@@ -256,25 +262,6 @@
                   "session_a": "<session-id>",
                   "server_b": "beta",
                   "session_b": "<session-id>"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
-                  "session_a": "<session-id>",
-                  "server_a": "alpha",
-                  "session_b": "<session-id>",
-                  "server_b": "beta"
                 },
                 "status": "expected"
               }

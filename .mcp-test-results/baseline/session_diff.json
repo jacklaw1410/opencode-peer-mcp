@@ -42,7 +42,7 @@
             "status": "expected"
           },
           {
-            "name": "session_status",
+            "name": "session_get",
             "arguments": {
               "server": "alpha",
               "session_id": "<session-id>"
@@ -54,7 +54,7 @@
             "arguments": {
               "server": "alpha",
               "session_id": "<session-id>",
-              "limit": 5
+              "limit": 20
             },
             "status": "unexpected"
           }
@@ -90,11 +90,10 @@
                 "status": "unexpected"
               },
               {
-                "name": "session_messages",
+                "name": "session_status",
                 "arguments": {
                   "server": "alpha",
-                  "session_id": "<session-id>",
-                  "limit": 20
+                  "session_id": "<session-id>"
                 },
                 "status": "unexpected"
               }
@@ -107,11 +106,6 @@
           "isInfrastructureError": false,
           "mcpHostTrace": {
             "calls": [
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
               {
                 "name": "session_diff",
                 "arguments": {
@@ -129,11 +123,10 @@
                 "status": "unexpected"
               },
               {
-                "name": "session_messages",
+                "name": "session_status",
                 "arguments": {
                   "server": "alpha",
-                  "session_id": "<session-id>",
-                  "limit": 50
+                  "session_id": "<session-id>"
                 },
                 "status": "unexpected"
               }
@@ -202,32 +195,6 @@
                   "session_id": "<session-id>"
                 },
                 "status": "unexpected"
-              },
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>",
-                  "limit": 10
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "session_diff",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
               }
             ],
             "missed": []
@@ -256,6 +223,14 @@
               },
               {
                 "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_messages",
                 "arguments": {
                   "server": "alpha",
                   "session_id": "<session-id>"
@@ -380,6 +355,14 @@
                 "status": "expected"
               },
               {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
                 "name": "session_status",
                 "arguments": {
                   "server": "alpha",
@@ -391,8 +374,41 @@
                 "name": "session_messages",
                 "arguments": {
                   "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_diff",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              },
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
                   "session_id": "<session-id>",
-                  "limit": 5
+                  "limit": 20
                 },
                 "status": "unexpected"
               }

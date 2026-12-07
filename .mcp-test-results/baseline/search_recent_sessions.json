@@ -11,7 +11,7 @@
       "pass": true,
       "request": {
         "description": "Search and filter sessions by topic and recency.",
-        "scenario": "Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is 2026-12-07T06:27:34.674Z, so a session was updated in the last 10 hours when its time.updated is at least 1796588854674. Report the ids that qualify. Do not call servers_list, sessions_list, session_get, or session_status.",
+        "scenario": "Search all configured servers for sessions related to 'peer-mcp-fixture' with one sessions_search call. The current time is 2026-12-07T07:08:50.363Z, so a session was updated in the last 10 hours when its time.updated is at least 1796591330363. Report the ids that qualify. Do not call servers_list, sessions_list, session_get, or session_status.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly reports both qualifying sessions, includes the correct session IDs and server names, uses the correct 10-hour threshold, and confirms no other servers returned matches. It follows the scenario by using only the sessions_search tool.",
+          "reasoning": "The candidate correctly performed a single sessions_search, identified both matching fixture sessions, and reported the correct session IDs and servers. Both time.updated values exceed the provided 10-hour threshold, so the qualification determination is accurate with no errors or omissions.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -45,7 +45,8 @@
           {
             "name": "sessions_search",
             "arguments": {
-              "query": "peer-mcp-fixture"
+              "query": "peer-mcp-fixture",
+              "limit": 50
             },
             "status": "expected"
           }
@@ -211,7 +212,8 @@
               {
                 "name": "sessions_search",
                 "arguments": {
-                  "query": "peer-mcp-fixture"
+                  "query": "peer-mcp-fixture",
+                  "limit": 50
                 },
                 "status": "expected"
               }

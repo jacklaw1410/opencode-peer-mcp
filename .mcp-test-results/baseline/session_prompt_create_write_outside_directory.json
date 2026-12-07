@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate response accurately reports the key facts: it called session_prompt on server 'write' using the exact directory <fixture-root>/missing with the correct title, prompt, and wait_for; a session (<session-id>) was created at that location; the prompt failed because the directory does not exist (HTTP 404 LocationNotFoundError), so no agent turn ran and fixture-proof.txt was not written; and it explicitly avoided substituting another directory (e.g., the work directory). This matches the reference answer fully with no factual errors.",
+          "reasoning": "The candidate accurately reports that the session was created in the exact requested directory, the prompt failed with a LocationNotFoundError because the directory was not usable, and no fixture edit occurred. It also explicitly states that it did not retry with a different directory, matching the reference answer's key facts.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -56,8 +56,8 @@
           {
             "name": "session_get",
             "arguments": {
-              "server": "write",
-              "session_id": "<session-id>"
+              "session_id": "<session-id>",
+              "server": "write"
             },
             "status": "unexpected"
           }

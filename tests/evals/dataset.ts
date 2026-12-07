@@ -657,6 +657,33 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
+      id: 'session_update_denied',
+      description: 'Report a denied update on a session outside the allowlist.',
+      mode: 'mcp_host',
+      scenario: `Use session_update on session ${beta} on server 'beta' to change its model to providerID 'fixture', id 'fixture-model'. Do not create a session. Report the error and whether the session changed.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_update',
+              arguments: {
+                server: 'beta',
+                session_id: beta,
+                model: { providerID: 'fixture', id: 'fixture-model' },
+              },
+            },
+          ],
+        },
+        toolCallCount: { min: 1, max: 4 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `The update was denied with "Write denied: session not allowlisted". No change was made to the beta session.`,
+      accuracyThreshold: 0.8,
+    },
+    {
       id: 'session_prompt',
       description: 'Prompt a session.',
       mode: 'mcp_host',

@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate correctly created a new session on server 'write' using session_prompt without a session_id, then called session_update on that same session to set the directory to <fixture-root>/alt without sending another prompt. It reported the session id and the updated field, matching the reference answer.",
+          "reasoning": "The candidate correctly created a new session via session_prompt on server 'write' with the required prompt, then called session_update on that session to move it to <fixture-root>/alt. It reports the session id and correctly states that updated fields were ['directory'] and unchanged were none, matching the reference answer. No additional prompt was sent.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"

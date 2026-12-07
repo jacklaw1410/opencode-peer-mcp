@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate response fully satisfies the task: it called session_prompt on server 'write' in the specified directory with title 'eval-created-session' and prompt 'hello from eval' without providing a session_id, then verified via session_get. It correctly reports the new session id (<session-id>) and that it was created (created: true), matching the reference answer. Additional details (title, directory, prompt, reply, idle outcome) are consistent with the tool outputs and contain no inaccuracies.",
+          "reasoning": "The response correctly reports that a new session was created via session_prompt without a session_id, provides the new session ID (<session-id>), confirms created: true, and verifies the title 'eval-created-session' and directory <fixture-root>/work through session_get. It also notes the prompt 'hello from eval' was sent and the assistant reply FIXTURE_REPLY was received without timeout. All key elements of the reference answer are present and accurate, with no factual errors.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"

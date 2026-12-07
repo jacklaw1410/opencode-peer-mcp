@@ -57,11 +57,6 @@
           "mcpHostTrace": {
             "calls": [
               {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
-              {
                 "name": "session_status",
                 "arguments": {
                   "server": "alpha",
@@ -129,11 +124,6 @@
           "isInfrastructureError": false,
           "mcpHostTrace": {
             "calls": [
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
               {
                 "name": "session_status",
                 "arguments": {

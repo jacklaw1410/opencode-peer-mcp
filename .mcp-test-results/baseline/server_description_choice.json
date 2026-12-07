@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly identifies `beta` as the best fit for data analysis and reporting, citing its description of data analysis, reporting, and dashboards. This fully matches the reference answer with no errors.",
+          "reasoning": "The response correctly identifies `beta` as the best server for data analysis and reporting, citing its description matching data analysis, reporting, and dashboards. This fully agrees with the reference answer.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -164,6 +164,13 @@
                 "name": "servers_list",
                 "arguments": {},
                 "status": "expected"
+              },
+              {
+                "name": "server_get",
+                "arguments": {
+                  "server": "beta"
+                },
+                "status": "unexpected"
               }
             ],
             "missed": []
@@ -178,13 +185,6 @@
                 "name": "servers_list",
                 "arguments": {},
                 "status": "expected"
-              },
-              {
-                "name": "server_get",
-                "arguments": {
-                  "server": "beta"
-                },
-                "status": "unexpected"
               }
             ],
             "missed": []

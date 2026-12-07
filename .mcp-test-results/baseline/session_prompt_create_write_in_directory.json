@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response is fully correct. It reports the session ran in <fixture-root>/alt, the prompt completed successfully without timeout, and the session messages include the assistant reply FIXTURE_REPLY. It also accurately reports the session details, message timeline, and write tool call.",
+          "reasoning": "The response accurately reports the session creation, reply FIXTURE_REPLY, session directory <fixture-root>/alt, and includes the relevant session messages and details. It is consistent with the reference answer and contains no factual errors.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -45,10 +45,10 @@
           {
             "name": "session_prompt",
             "arguments": {
+              "prompt": "fixture-edit: fixture-proof.txt",
               "server": "write",
               "directory": "<fixture-root>/alt",
               "title": "eval-workspace-write",
-              "prompt": "fixture-edit: fixture-proof.txt",
               "wait_for": 30000
             },
             "status": "expected"
@@ -56,16 +56,16 @@
           {
             "name": "session_get",
             "arguments": {
-              "server": "write",
-              "session_id": "<session-id>"
+              "session_id": "<session-id>",
+              "server": "write"
             },
             "status": "expected"
           },
           {
             "name": "session_messages",
             "arguments": {
-              "server": "write",
-              "session_id": "<session-id>"
+              "session_id": "<session-id>",
+              "server": "write"
             },
             "status": "expected"
           }

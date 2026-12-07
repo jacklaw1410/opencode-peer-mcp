@@ -24,13 +24,13 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (2) is within expected range"
+          "details": "Tool call count (3) is within expected range"
         },
         "judge": {
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly reports that a new session was created on server 'write' via session_prompt without a session_id, the prompt 'update model setup' was sent, and session_update was called on that same session to change only the model to providerID 'fixture', id 'fixture-model', variant 'default'. It also correctly reports the update result: updated: [\"model\"] and unchanged: [], with no additional prompt sent. This fully matches the scenario and reference answer.",
+          "reasoning": "The candidate response correctly performed the requested workflow: created a new session via session_prompt without a session_id using prompt 'update model setup', then used session_update on that same session to change only the model to providerID 'fixture', id 'fixture-model', variant 'default'. It reported the update result as updated: [\"model\"] and unchanged: [], matching the reference. It also confirmed no second prompt was sent.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,7 +38,7 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 1,
+      "toolPrecision": 0.6666666666666666,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
@@ -62,6 +62,14 @@
               }
             },
             "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
           }
         ],
         "missed": []
@@ -71,7 +79,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 1,
+  "datasetToolPrecision": 0.6666666666666666,
   "datasetToolRecall": 1,
-  "datasetToolF1": 1
+  "datasetToolF1": 0.8
 }

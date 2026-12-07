@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate correctly created a session on the 'write' server with the title 'eval-default-directory' and prompt 'default directory eval', omitting both session_id and directory. It then retrieved the session and accurately reported that it ran in the server default directory <fixture-root>/work, matching the reference answer exactly. All key details (directory and prompt) are present with no errors.",
+          "reasoning": "The response correctly reports that a new session was created and prompted with 'default directory eval', and that it ran in the server default directory <fixture-root>/work. This fully matches the reference answer with no inaccuracies.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -47,8 +47,7 @@
             "arguments": {
               "server": "write",
               "title": "eval-default-directory",
-              "prompt": "default directory eval",
-              "wait_for": 60000
+              "prompt": "default directory eval"
             },
             "status": "expected"
           },

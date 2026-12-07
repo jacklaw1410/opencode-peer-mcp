@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly performed the requested workflow: created a new session in the specified directory with title 'eval-model-session' and model providerID 'fixture'/id 'fixture-model', sent the prompt 'model selection eval', then retrieved the session and accurately reported its model (fixture/fixture-model, variant default) and outcome. All details align with the reference answer.",
+          "reasoning": "The candidate response correctly performed all steps: it created a new session on server 'write' via session_prompt without session_id, using directory <fixture-root>/work, title 'eval-model-session', model providerID 'fixture'/id 'fixture-model', and prompt 'model selection eval'. It then called session_get and reported the resulting session's model as fixture/fixture-model, matching the reference answer. No factual errors or key omissions.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
