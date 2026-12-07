@@ -43,7 +43,8 @@
             "name": "session_diff",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>"
+              "session_id": "<session-id>",
+              "context": 3
             },
             "status": "expected"
           }

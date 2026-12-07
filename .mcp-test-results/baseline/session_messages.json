@@ -129,139 +129,134 @@
                   "session_id": "<session-id>"
                 },
                 "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_messages",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              },
+              {
+                "name": "session_get",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "unexpected"
               },
               {
                 "name": "session_status",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "session_get",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "session_get",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "session_get",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "session_get",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
-              {
-                "name": "session_get",
                 "arguments": {
                   "server": "alpha",
                   "session_id": "<session-id>"

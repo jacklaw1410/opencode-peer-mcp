@@ -24,12 +24,12 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (5) is within expected range"
+          "details": "Tool call count (3) is within expected range"
         }
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 0.2,
+      "toolPrecision": 0.3333333333333333,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
@@ -55,22 +55,6 @@
             "name": "session_messages",
             "arguments": {
               "server": "alpha",
-              "session_id": "<session-id>"
-            },
-            "status": "unexpected"
-          },
-          {
-            "name": "session_diff",
-            "arguments": {
-              "server": "alpha",
-              "session_id": "<session-id>"
-            },
-            "status": "unexpected"
-          },
-          {
-            "name": "session_diff",
-            "arguments": {
-              "server": "beta",
               "session_id": "<session-id>"
             },
             "status": "unexpected"
@@ -137,9 +121,85 @@
                   "session_b": "<session-id>"
                 },
                 "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "session_a": "<session-id>",
+                  "server_a": "alpha",
+                  "session_b": "<session-id>",
+                  "server_b": "beta"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "sessions_compare",
+                "arguments": {
+                  "session_a": "<session-id>",
+                  "server_a": "alpha",
+                  "session_b": "<session-id>",
+                  "server_b": "beta"
+                },
+                "status": "expected"
               },
               {
-                "name": "session_diff",
+                "name": "session_status",
                 "arguments": {
                   "server": "alpha",
                   "session_id": "<session-id>"
@@ -147,25 +207,7 @@
                 "status": "unexpected"
               },
               {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>",
-                  "limit": 20
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "server": "beta",
-                  "session_id": "<session-id>",
-                  "limit": 20
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "session_diff",
+                "name": "session_status",
                 "arguments": {
                   "server": "beta",
                   "session_id": "<session-id>"
@@ -190,98 +232,6 @@
                   "session_b": "<session-id>"
                 },
                 "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
-                  "server_a": "alpha",
-                  "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
-                  "server_a": "alpha",
-                  "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
-                  "server_a": "alpha",
-                  "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
-                  "server_a": "alpha",
-                  "session_a": "<session-id>",
-                  "server_b": "beta",
-                  "session_b": "<session-id>"
-                },
-                "status": "expected"
-              },
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "session_id": "<session-id>",
-                  "server": "alpha"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "session_messages",
-                "arguments": {
-                  "session_id": "<session-id>",
-                  "server": "beta"
-                },
-                "status": "unexpected"
               }
             ],
             "missed": []
@@ -333,22 +283,6 @@
                 "name": "session_messages",
                 "arguments": {
                   "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "session_diff",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "unexpected"
-              },
-              {
-                "name": "session_diff",
-                "arguments": {
-                  "server": "beta",
                   "session_id": "<session-id>"
                 },
                 "status": "unexpected"
@@ -364,7 +298,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 0.2,
+  "datasetToolPrecision": 0.3333333333333333,
   "datasetToolRecall": 1,
-  "datasetToolF1": 0.33333333333333337
+  "datasetToolF1": 0.5
 }

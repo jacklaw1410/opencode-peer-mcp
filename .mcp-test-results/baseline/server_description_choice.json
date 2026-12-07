@@ -24,13 +24,13 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (1) is within expected range"
+          "details": "Tool call count (2) is within expected range"
         },
         "judge": {
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly identifies `beta` as the best server for data analysis and reporting, citing its description matching data analysis, reporting, and dashboards. This fully agrees with the reference answer.",
+          "reasoning": "The response correctly identifies `beta` as the best server for data analysis and reporting, matching the reference answer. Its description is accurately quoted. The additional caveat about the empty allowlist does not affect the correctness of the main answer.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,7 +38,7 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 1,
+      "toolPrecision": 0.5,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
@@ -46,6 +46,13 @@
             "name": "servers_list",
             "arguments": {},
             "status": "expected"
+          },
+          {
+            "name": "server_get",
+            "arguments": {
+              "server": "beta"
+            },
+            "status": "unexpected"
           }
         ],
         "missed": []
@@ -164,6 +171,34 @@
                 "name": "servers_list",
                 "arguments": {},
                 "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "servers_list",
+                "arguments": {},
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "servers_list",
+                "arguments": {},
+                "status": "expected"
               },
               {
                 "name": "server_get",
@@ -171,34 +206,6 @@
                   "server": "beta"
                 },
                 "status": "unexpected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "expected"
               }
             ],
             "missed": []
@@ -211,7 +218,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 1,
+  "datasetToolPrecision": 0.5,
   "datasetToolRecall": 1,
-  "datasetToolF1": 1
+  "datasetToolF1": 0.6666666666666666
 }

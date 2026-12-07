@@ -4,14 +4,14 @@
   "failed": 0,
   "caseResults": [
     {
-      "id": "session_update_denied",
+      "id": "session_prompt_existing_by_description",
       "datasetName": "opencode-peer-mcp-evals",
       "toolName": "mcp_host",
       "source": "eval",
       "pass": true,
       "request": {
-        "description": "Report a denied update on a session outside the allowlist.",
-        "scenario": "Use session_update on session <session-id> on server 'beta' to change its model to providerID 'fixture', id 'fixture-model'. Do not create a session. Report the error and whether the session changed.",
+        "description": "Find an existing session from a description, then send it a prompt.",
+        "scenario": "On server 'alpha', send the message 'description lookup prompt' to the peer session used for the peer MCP fixture tests. Find it from that description; I do not have its id or exact title. Report the session id you used.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -24,13 +24,13 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (3) is within expected range"
+          "details": "Tool call count (4) is within expected range"
         },
         "judge": {
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly reports that the session_update attempt was denied with 'Write denied: session not allowlisted' and confirms that the beta session was not changed. This matches the reference answer fully.",
+          "reasoning": "The candidate response correctly identified the peer MCP fixture session on server 'alpha' (<session-id>, titled 'peer-mcp-fixture'), sent the prompt 'description lookup prompt' to it, and reported the session id used, including the message id. This matches the reference answer exactly with no errors or omissions.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,37 +38,41 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 0.3333333333333333,
+      "toolPrecision": 0.25,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
           {
+            "name": "server_get",
+            "arguments": {
+              "server": "alpha"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "sessions_list",
+            "arguments": {
+              "server": "alpha",
+              "limit": 100
+            },
+            "status": "unexpected"
+          },
+          {
             "name": "session_get",
             "arguments": {
-              "server": "beta",
+              "server": "alpha",
               "session_id": "<session-id>"
             },
             "status": "unexpected"
           },
           {
-            "name": "session_update",
+            "name": "session_prompt",
             "arguments": {
-              "server": "beta",
+              "server": "alpha",
               "session_id": "<session-id>",
-              "model": {
-                "providerID": "fixture",
-                "id": "fixture-model"
-              }
+              "prompt": "description lookup prompt"
             },
             "status": "expected"
-          },
-          {
-            "name": "session_get",
-            "arguments": {
-              "server": "beta",
-              "session_id": "<session-id>"
-            },
-            "status": "unexpected"
           }
         ],
         "missed": []
@@ -78,7 +82,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 0.3333333333333333,
+  "datasetToolPrecision": 0.25,
   "datasetToolRecall": 1,
-  "datasetToolF1": 0.5
+  "datasetToolF1": 0.4
 }

@@ -11,7 +11,7 @@
       "pass": true,
       "request": {
         "description": "Create a session with the server default directory.",
-        "scenario": "Create a new session on server 'write' using the server's default directory. Call session_prompt without session_id, omit directory, set title 'eval-default-directory', and send the prompt 'default directory eval'. Then get that new session and report the directory it ran in.",
+        "scenario": "On server 'write', start one new peer session using the server's default directory. Give it the title 'eval-default-directory' and ask it 'default directory eval'. Then report the session id and the directory it ran in.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly reports that a new session was created and prompted with 'default directory eval', and that it ran in the server default directory <fixture-root>/work. This fully matches the reference answer with no inaccuracies.",
+          "reasoning": "The candidate correctly started a new session on server 'write' with the requested title and prompt, did not specify a directory, and accurately reported the session id and the default directory <fixture-root>/work. It also correctly summarized that the session completed successfully. No factual errors or key omissions.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -47,7 +47,8 @@
             "arguments": {
               "server": "write",
               "title": "eval-default-directory",
-              "prompt": "default directory eval"
+              "prompt": "default directory eval",
+              "wait_for": 60000
             },
             "status": "expected"
           },

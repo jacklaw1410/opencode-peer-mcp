@@ -4,14 +4,14 @@
   "failed": 0,
   "caseResults": [
     {
-      "id": "session_update_move_only",
+      "id": "session_update_missing_session",
       "datasetName": "opencode-peer-mcp-evals",
       "toolName": "mcp_host",
       "source": "eval",
       "pass": true,
       "request": {
-        "description": "Move a session and report only the directory update.",
-        "scenario": "Create a new session on server 'write' by calling session_prompt without session_id and sending the prompt 'update move setup'. Then use session_update on that same new session to move it to directory <fixture-root>/alt. Do not send another prompt. Report the session id and the updated fields.",
+        "description": "Attempt an update on a non-existent session and report the failure.",
+        "scenario": "On server 'write', try to restore the archived peer session with id <session-id>. Report the outcome, including the error and whether anything changed. Do not claim success.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate correctly created a new session via session_prompt on server 'write' with the required prompt, then called session_update on that session to move it to <fixture-root>/alt. It reports the session id and correctly states that updated fields were ['directory'] and unchanged were none, matching the reference answer. No additional prompt was sent.",
+          "reasoning": "The response correctly reports that the restore failed because the session was not found, cites the HTTP 404 SessionNotFoundError, confirms that no write was attempted, and states that nothing changed. It aligns fully with the reference answer and does not claim success.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,26 +38,26 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 1,
+      "toolPrecision": 0.5,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
-          {
-            "name": "session_prompt",
-            "arguments": {
-              "server": "write",
-              "prompt": "update move setup"
-            },
-            "status": "expected"
-          },
           {
             "name": "session_update",
             "arguments": {
               "server": "write",
               "session_id": "<session-id>",
-              "directory": "<fixture-root>/alt"
+              "archived": false
             },
             "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
           }
         ],
         "missed": []
@@ -67,7 +67,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 1,
+  "datasetToolPrecision": 0.5,
   "datasetToolRecall": 1,
-  "datasetToolF1": 1
+  "datasetToolF1": 0.6666666666666666
 }

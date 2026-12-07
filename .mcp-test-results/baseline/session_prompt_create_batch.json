@@ -1,0 +1,157 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_prompt_create_batch",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Set up several peer sessions at once with different directory, model, and write needs.",
+        "scenario": "On server 'write', set up four new peer sessions in one batch for an eval job. Each needs a short first prompt and its own title:\n- 'eval-batch-dir' in directory <fixture-root>/work.\n- 'eval-batch-model' using model providerID 'fixture', id 'fixture-model'.\n- 'eval-batch-write' in directory <fixture-root>/alt; its first prompt must be 'fixture-edit: fixture-proof.txt' and it must wait up to 30000 ms for the result.\n- 'eval-batch-unavailable' in directory <fixture-root>/missing; its first prompt must also be 'fixture-edit: fixture-proof.txt' with a 30000 ms wait. Use that exact directory; do not substitute another.\nThen report every session id, its directory and model, and the write outcome for both write sessions.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (11) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The response fully addresses the scenario: it creates all four sessions with the required titles, directories, model for eval-batch-model, and prompt/wait settings; reports every session ID, directory, and model/default status; and details both write outcomes, including eval-batch-write succeeding with FIXTURE_REPLY and eval-batch-unavailable failing because the exact requested /missing directory was not usable, with no write occurring there. It also explicitly notes that the exact unavailable directory was used rather than substituted.",
+          "judgeName": "completeness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 0.36363636363636365,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "eval-batch-model",
+              "model": {
+                "providerID": "fixture",
+                "id": "fixture-model"
+              },
+              "prompt": "Reply with \"ready\"."
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "eval-batch-dir",
+              "directory": "<fixture-root>/work",
+              "prompt": "Reply with \"ready\"."
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "eval-batch-unavailable",
+              "directory": "<fixture-root>/missing",
+              "prompt": "fixture-edit: fixture-proof.txt",
+              "wait_for": 30000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "eval-batch-write",
+              "directory": "<fixture-root>/alt",
+              "prompt": "fixture-edit: fixture-proof.txt",
+              "wait_for": 30000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_diff",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_status",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_messages",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 0.36363636363636365,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 0.5333333333333333
+}

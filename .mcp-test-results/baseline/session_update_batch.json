@@ -1,0 +1,155 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_update_batch",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Tidy several sessions at once with different move, model, metadata, and repeat requirements.",
+        "scenario": "On server 'write', first set up four new peer sessions in the order listed, each with a short first prompt: 'eval-update-move', 'eval-update-model', 'eval-update-metadata', and 'eval-update-combined' (put the last one in directory <fixture-root>/alt).\n\nThen tidy them in this order:\n1. Move 'eval-update-move' to directory <fixture-root>/alt.\n2. Change only the model of 'eval-update-model' to providerID 'fixture', id 'fixture-model', variant 'default'.\n3. Rename 'eval-update-metadata' to 'eval-update-title' and archive it.\n4. Move 'eval-update-combined' to directory <fixture-root>/work, rename it to 'eval-update-combined-title', archive it, and change it to model providerID 'fixture', id 'fixture-model', variant 'default'.\n5. Repeat the exact same move for 'eval-update-move' one more time.\n\nReport each session id and the updated and unchanged fields from every step. The repeated move must return updated: [] with directory in unchanged.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (10) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The response fully addresses the scenario: it creates all four sessions in the required order on server `write` with the correct titles and directory for the combined session, performs all five tidy steps in the specified order with the correct arguments, and reports each session ID plus the updated and unchanged fields for every step. The repeated move for `eval-update-move` correctly returns `updated: []` and `unchanged: [\"directory\"]`.",
+          "judgeName": "completeness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 0.9,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "servers_list",
+            "arguments": {},
+            "status": "unexpected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "eval-update-move",
+              "prompt": "Reply with just the word: ready"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "prompt": "Reply with just the word: ready",
+              "server": "write",
+              "title": "eval-update-model"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "prompt": "Reply with just the word: ready",
+              "server": "write",
+              "title": "eval-update-metadata"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "directory": "<fixture-root>/alt",
+              "prompt": "Reply with just the word: ready",
+              "server": "write",
+              "title": "eval-update-combined"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "directory": "<fixture-root>/alt"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "model": {
+                "providerID": "fixture",
+                "id": "fixture-model",
+                "variant": "default"
+              },
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "archived": true,
+              "server": "write",
+              "session_id": "<session-id>",
+              "title": "eval-update-title"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "archived": true,
+              "directory": "<fixture-root>/work",
+              "model": {
+                "id": "fixture-model",
+                "providerID": "fixture",
+                "variant": "default"
+              },
+              "server": "write",
+              "session_id": "<session-id>",
+              "title": "eval-update-combined-title"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "directory": "<fixture-root>/alt",
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 0.9,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 0.9473684210526316
+}

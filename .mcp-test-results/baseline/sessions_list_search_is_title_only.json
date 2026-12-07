@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate correctly reports that 0 sessions matched and accurately explains that sessions_list search matches session titles only, not session ids. It also confirms only sessions_list was called, consistent with the scenario.",
+          "reasoning": "The response correctly reports that 0 sessions matched on server alpha and accurately explains that sessions_list search matches session titles, not session ids. The additional note about session_get is consistent and does not contradict the reference.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
