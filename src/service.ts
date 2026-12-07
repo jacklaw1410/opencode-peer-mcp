@@ -306,7 +306,7 @@ export class PeerService {
       sessionId,
       'session_schedule',
       gate.decision,
-      'error',
+      'info',
       'scheduled',
     );
     return { scheduled: true, fires_at: fireAt, delay_ms: fireIn };
