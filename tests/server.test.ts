@@ -3,6 +3,19 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it, mock } from 'bun:test';
 import { createMcpServer } from '../src/server.js';
 
+async function connect(service: unknown) {
+  const server = createMcpServer(service as never);
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  const client = new Client(
+    { name: 'test', version: '1.0.0' },
+    { capabilities: {} },
+  );
+  await client.connect(clientTransport);
+  return { client, server };
+}
+
 describe('createMcpServer', () => {
   it('registers the bootstrap tools and serves servers_list', async () => {
     const service = {
@@ -129,19 +142,6 @@ describe('session_create model parameter', () => {
 });
 
 describe('session_update', () => {
-  async function connect(service: unknown) {
-    const server = createMcpServer(service as never);
-    const [clientTransport, serverTransport] =
-      InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client(
-      { name: 'test', version: '1.0.0' },
-      { capabilities: {} },
-    );
-    await client.connect(clientTransport);
-    return { client, server };
-  }
-
   it('forwards directory and model updates', async () => {
     const updateSession = mock(() => ({
       session_id: 'session-1',
@@ -272,19 +272,6 @@ describe('optional server argument', () => {
 });
 
 describe('prompt signature metadata', () => {
-  async function connect(service: unknown) {
-    const server = createMcpServer(service as never);
-    const [clientTransport, serverTransport] =
-      InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client(
-      { name: 'test', version: '1.0.0' },
-      { capabilities: {} },
-    );
-    await client.connect(clientTransport);
-    return { client, server };
-  }
-
   it('passes the caller session id to session_prompt', async () => {
     const promptSession = mock(() => ({ data: { id: 'msg-1' } }));
     const { client, server } = await connect({ promptSession });

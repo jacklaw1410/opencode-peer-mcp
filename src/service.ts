@@ -255,7 +255,7 @@ export class PeerService {
           'success',
         );
       } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error);
+        const msg = errorMessage(error);
         await this.log(
           server.id,
           sessionId,
@@ -486,7 +486,7 @@ export class PeerService {
         );
       } catch (error) {
         const message = errorMessage(error);
-        if (updated.includes('directory')) {
+        if (options.directory !== undefined) {
           await this.log(
             server.id,
             sessionId,
