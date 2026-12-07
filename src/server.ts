@@ -30,15 +30,25 @@ const sessionUpdateArg = z
       .min(1)
       .optional()
       .describe('New working directory for the session.'),
+    title: z.string().min(1).optional().describe('New session title.'),
+    archived: z
+      .boolean()
+      .optional()
+      .describe('Archive the session with true or restore it with false.'),
     model: modelArg.describe('New model for the session.'),
   })
   .refine(
-    (value) => value.directory !== undefined || value.model !== undefined,
+    (value) =>
+      value.directory !== undefined ||
+      value.title !== undefined ||
+      value.archived !== undefined ||
+      value.model !== undefined,
     {
-      message: 'session_update requires at least one of directory or model.',
+      message:
+        'session_update requires at least one of directory, title, archived, or model.',
     },
   )
-  .describe('Provide directory, model, or both.');
+  .describe('Provide directory, title, archived, model, or a combination.');
 
 export function createMcpServer(service: PeerService): McpServer {
   const server = new McpServer({ name: 'opencode-peer-mcp', version });
@@ -405,7 +415,7 @@ export function createMcpServer(service: PeerService): McpServer {
     'session_update',
     {
       description:
-        'Move an existing session to a new directory and/or switch its model without sending a prompt. Requires at least one of directory or model. Uses the existing-session write gate; the create token does not apply.',
+        'Move an existing session, change its title or archive state, and/or switch its model without sending a prompt. Requires at least one of directory, title, archived, or model. Uses the existing-session write gate; the create token does not apply.',
       inputSchema: sessionUpdateArg,
       annotations: {
         readOnlyHint: false,
@@ -414,11 +424,13 @@ export function createMcpServer(service: PeerService): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ server, session_id, directory, model }) => {
+    async ({ server, session_id, directory, title, archived, model }) => {
       try {
         return jsonResult(
           await service.updateSession(server, session_id, {
             directory,
+            title,
+            archived,
             model,
           }),
         );

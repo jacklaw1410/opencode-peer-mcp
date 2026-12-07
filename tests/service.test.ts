@@ -960,11 +960,12 @@ describe('PeerService', () => {
       expect(logger.log).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledWith(
         expect.objectContaining({
+          level: 'info',
           server: 'local',
           session: 'session-1',
           tool: 'session_update',
           allowlistDecision: 'allowed',
-          result: 'success',
+          result: 'success: applied=directory',
         }),
       );
     });
@@ -1003,6 +1004,129 @@ describe('PeerService', () => {
       );
     });
 
+    it('changes only the title', async () => {
+      const request = mock(async () => undefined);
+      const { server, service, logger } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        title: 'new title',
+      });
+
+      expect(request).toHaveBeenCalledWith(server, '/api/session/session-1', {
+        method: 'PATCH',
+        body: { title: 'new title' },
+      });
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['title'],
+      });
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tool: 'session_update',
+          result: 'success: applied=title',
+        }),
+      );
+    });
+
+    it('archives with archived true', async () => {
+      const request = mock(async () => undefined);
+      const { server, service } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        archived: true,
+      });
+
+      expect(request).toHaveBeenCalledWith(server, '/api/session/session-1', {
+        method: 'PATCH',
+        body: { archived: true },
+      });
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['archived'],
+      });
+    });
+
+    it('restores with archived false and accepts false as the only update', async () => {
+      const request = mock(async () => undefined);
+      const { server, service } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        archived: false,
+      });
+
+      expect(request).toHaveBeenCalledWith(server, '/api/session/session-1', {
+        method: 'PATCH',
+        body: { archived: false },
+      });
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['archived'],
+      });
+    });
+
+    it('applies title and archived in one PATCH', async () => {
+      const request = mock(async () => undefined);
+      const { server, service, logger } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        title: 'new title',
+        archived: true,
+      });
+
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledWith(server, '/api/session/session-1', {
+        method: 'PATCH',
+        body: { title: 'new title', archived: true },
+      });
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['title', 'archived'],
+      });
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          result: 'success: applied=title, archived',
+        }),
+      );
+    });
+
+    it('applies directory, title, archived, then model', async () => {
+      const request = mock(async () => undefined);
+      const { server, service } = setup(request);
+
+      const result = await service.updateSession('local', 'session-1', {
+        directory: '/tmp/alt',
+        title: 'new title',
+        archived: false,
+        model,
+      });
+
+      expect(request).toHaveBeenNthCalledWith(
+        1,
+        server,
+        '/api/session/session-1/move',
+        { method: 'POST', body: { directory: '/tmp/alt' } },
+      );
+      expect(request).toHaveBeenNthCalledWith(
+        2,
+        server,
+        '/api/session/session-1',
+        {
+          method: 'PATCH',
+          body: { title: 'new title', archived: false },
+        },
+      );
+      expect(request).toHaveBeenNthCalledWith(
+        3,
+        server,
+        '/api/session/session-1/model',
+        { method: 'POST', body: { model } },
+      );
+      expect(result).toEqual({
+        session_id: 'session-1',
+        updated: ['directory', 'title', 'archived', 'model'],
+      });
+    });
+
     it('moves before changing the model when both are given', async () => {
       const request = mock(async () => undefined);
       const { server, service } = setup(request);
@@ -1030,13 +1154,13 @@ describe('PeerService', () => {
       });
     });
 
-    it('rejects a call with neither directory nor model', async () => {
+    it('rejects a call with no update fields', async () => {
       const request = mock();
       const { service, logger } = setup(request);
 
       await expect(
         service.updateSession('local', 'session-1', {}),
-      ).rejects.toThrow(/at least one of directory or model/);
+      ).rejects.toThrow(/at least one of directory, title, archived, or model/);
       expect(request).not.toHaveBeenCalled();
       expect(logger.log).not.toHaveBeenCalled();
     });
@@ -1099,7 +1223,7 @@ describe('PeerService', () => {
       ).resolves.toEqual({ session_id: 'create', updated: ['model'] });
     });
 
-    it('reports a directory failure and does not attempt the model update', async () => {
+    it('reports a directory failure and does not attempt later steps', async () => {
       const request = mock(async () => {
         throw new Error('move boom');
       });
@@ -1108,16 +1232,53 @@ describe('PeerService', () => {
       await expect(
         service.updateSession('local', 'session-1', {
           directory: '/tmp/alt',
+          title: 'new title',
+          archived: true,
           model,
         }),
-      ).rejects.toThrow(/session-1.*directory update failed: move boom/);
+      ).rejects.toThrow(
+        /session-1.*failed at directory.*failed fields: directory.*applied: none.*not attempted: title, archived, model.*no rollback was performed.*directory update failed: move boom/,
+      );
       expect(request).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledWith(
         expect.objectContaining({
           session: 'session-1',
           tool: 'session_update',
-          result: 'error: directory update failed: move boom',
+          result:
+            'error: failed=directory; applied=none; not_attempted=title, archived, model; directory update failed: move boom',
+        }),
+      );
+    });
+
+    it('reports a metadata failure after the move and skips the model step', async () => {
+      const request = mock(async (_server: unknown, path: string) => {
+        if (path.endsWith('/move')) return undefined;
+        if (path === '/api/session/session-1') {
+          throw new Error('metadata boom');
+        }
+        throw new Error('model should not be attempted');
+      });
+      const { service, logger } = setup(request);
+
+      await expect(
+        service.updateSession('local', 'session-1', {
+          directory: '/tmp/alt',
+          title: 'new title',
+          archived: true,
+          model,
+        }),
+      ).rejects.toThrow(
+        /session-1.*failed at metadata.*failed fields: title, archived.*applied: directory.*not attempted: model.*no rollback was performed.*metadata update failed: metadata boom/,
+      );
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          session: 'session-1',
+          tool: 'session_update',
+          result:
+            'partial: failed=title, archived; applied=directory; not_attempted=model; metadata update failed: metadata boom',
         }),
       );
     });
@@ -1130,21 +1291,25 @@ describe('PeerService', () => {
 
       await expect(
         service.updateSession('local', 'session-1', { model }),
-      ).rejects.toThrow(/session-1.*model update failed: model boom/);
+      ).rejects.toThrow(
+        /session-1.*failed at model.*failed fields: model.*applied: none.*not attempted: none.*no rollback was performed.*model update failed: model boom/,
+      );
       expect(request).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledWith(
         expect.objectContaining({
           session: 'session-1',
           tool: 'session_update',
-          result: 'error: model update failed: model boom',
+          result:
+            'error: failed=model; applied=none; not_attempted=none; model update failed: model boom',
         }),
       );
     });
 
-    it('reports partial success when move succeeds and model fails', async () => {
+    it('reports partial success when prior steps apply and model fails', async () => {
       const request = mock(async (_server: unknown, path: string) => {
         if (path.endsWith('/move')) return undefined;
+        if (path === '/api/session/session-1') return undefined;
         throw new Error('model boom');
       });
       const { service, logger } = setup(request);
@@ -1152,6 +1317,8 @@ describe('PeerService', () => {
       const error = await service
         .updateSession('local', 'session-1', {
           directory: '/tmp/alt',
+          title: 'new title',
+          archived: true,
           model,
         })
         .then(
@@ -1162,16 +1329,18 @@ describe('PeerService', () => {
       expect(error).toBeInstanceOf(Error);
       const message = (error as Error).message;
       expect(message).toContain('session-1');
-      expect(message).toMatch(/directory update was applied/i);
-      expect(message).toContain('model update failed: model boom');
+      expect(message).toContain('failed at model');
+      expect(message).toContain('applied: directory, title, archived');
+      expect(message).toContain('not attempted: none');
       expect(message).not.toMatch(/success/);
-      expect(request).toHaveBeenCalledTimes(2);
+      expect(request).toHaveBeenCalledTimes(3);
       expect(logger.log).toHaveBeenCalledTimes(1);
       expect(logger.log).toHaveBeenCalledWith(
         expect.objectContaining({
           session: 'session-1',
           tool: 'session_update',
-          result: 'partial: directory applied; model failed: model boom',
+          result:
+            'partial: failed=model; applied=directory, title, archived; not_attempted=none; model update failed: model boom',
         }),
       );
     });

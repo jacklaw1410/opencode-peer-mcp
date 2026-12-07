@@ -67,9 +67,9 @@ Creating needs global write enablement plus the `create` allowlist token (or `*`
 
 ## Update workflows
 
-Update an existing session with `session_update` when you need to change its working directory or model without sending a prompt. Pass at least one of `directory` or `model`; when both are present, the directory move runs first. It uses the existing-session write gate, so the `create` token never authorizes an update. Success returns `session_id` and `updated` in applied order.
+Update an existing session with `session_update` when you need to change its working directory, title, archive state, or model without sending a prompt. Pass at least one of `directory`, `title`, `archived`, or `model`. `archived: true` archives the session and `archived: false` restores it. Title and archive changes go in one session PATCH when both are supplied. Success returns `session_id` and `updated` in applied order. It uses the existing-session write gate, so the `create` token never authorizes an update.
 
-A partial success is reported explicitly: when the move succeeds but the model change fails, the error names the session, says the directory was applied, and names the model step as failed.
+The fixed order is directory move, title/archive PATCH, then model. This order is a reporting policy for deterministic results; the OpenCode API does not require it. Updates are non-atomic: there is no rollback or transaction. The call stops at the first failed step, earlier steps remain applied, and later steps are not attempted. The error names the session, the failed step, the applied fields, and the not-attempted fields. A partial failure is never reported as full success, and the audit entry records the same context.
 
 ## Cross-machine use
 

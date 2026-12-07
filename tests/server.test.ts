@@ -82,7 +82,10 @@ describe('createMcpServer', () => {
       (tool) => tool.name === 'session_update',
     );
     expect(updateTool?.inputSchema.description).toContain(
-      'directory, model, or both',
+      'directory, title, archived, model, or a combination',
+    );
+    expect(Object.keys(updateTool?.inputSchema.properties ?? {})).toEqual(
+      expect.arrayContaining(['directory', 'title', 'archived', 'model']),
     );
 
     const result = await client.callTool({
@@ -163,6 +166,8 @@ describe('session_update', () => {
         server: 'local',
         session_id: 'session-1',
         directory: '/tmp/alt',
+        title: 'new title',
+        archived: false,
         model,
       },
     });
@@ -170,6 +175,8 @@ describe('session_update', () => {
     expect(result.isError).not.toBe(true);
     expect(updateSession).toHaveBeenCalledWith('local', 'session-1', {
       directory: '/tmp/alt',
+      title: 'new title',
+      archived: false,
       model,
     });
 
@@ -191,7 +198,7 @@ describe('session_update', () => {
       {
         type: 'text',
         text: expect.stringContaining(
-          'session_update requires at least one of directory or model.',
+          'session_update requires at least one of directory, title, archived, or model.',
         ),
       },
     ]);

@@ -18,7 +18,7 @@ An OpenCode session. Addressed externally as `server_id/session_id`. OpenCode se
 
 ## Session update
 
-A write that moves an existing session to another directory and/or switches its model without sending a prompt. Requires at least one of those two changes. Uses the existing-session write gate, so `create` never authorizes it.
+A write that moves an existing session to another directory, changes its title or archive state, and/or switches its model without sending a prompt. Requires at least one of those changes. Uses the existing-session write gate, so `create` never authorizes it. Updates are non-atomic: the call stops at the first failure with no rollback.
 
 ## Peer bridge
 

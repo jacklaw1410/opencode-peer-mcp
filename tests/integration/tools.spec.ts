@@ -186,7 +186,7 @@ test('session_update moves only the directory', async () => {
       session: sessionId,
       tool: 'session_update',
       allowlistDecision: 'allowed',
-      result: 'success',
+      result: 'success: applied=directory',
     }),
   );
 });
@@ -247,13 +247,70 @@ test('session_update allows an exact allowlisted session id', async () => {
   });
 });
 
+test('session_update applies title and archived in one patch and restores', async () => {
+  const sessionId = await createWriteSession('session-update-metadata');
+  const title = 'renamed session';
+
+  const result = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: sessionId,
+    title,
+    archived: true,
+  });
+  expect(result.isError).not.toBe(true);
+  expect(JSON.parse(toolText(result))).toEqual({
+    session_id: sessionId,
+    updated: ['title', 'archived'],
+  });
+
+  const archived = await pollTool(
+    client,
+    'session_get',
+    { server: 'write', session_id: sessionId },
+    (text) =>
+      text.includes(`"title": "${title}"`) && text.includes('"archived":'),
+  );
+  expect(archived.isError).not.toBe(true);
+  const archivedBody = JSON.parse(toolText(archived)) as {
+    data?: { title?: string; time?: { archived?: number } };
+  };
+  expect(archivedBody.data?.title).toBe(title);
+  expect(typeof archivedBody.data?.time?.archived).toBe('number');
+
+  const restored = await callTool(client, 'session_update', {
+    server: 'write',
+    session_id: sessionId,
+    archived: false,
+  });
+  expect(restored.isError).not.toBe(true);
+  expect(JSON.parse(toolText(restored))).toEqual({
+    session_id: sessionId,
+    updated: ['archived'],
+  });
+
+  const afterRestore = await pollTool(
+    client,
+    'session_get',
+    { server: 'write', session_id: sessionId },
+    (text) => !text.includes('"archived":'),
+  );
+  expect(afterRestore.isError).not.toBe(true);
+  const restoredBody = JSON.parse(toolText(afterRestore)) as {
+    data?: { title?: string; time?: { archived?: number } };
+  };
+  expect(restoredBody.data?.title).toBe(title);
+  expect(restoredBody.data?.time?.archived).toBeUndefined();
+});
+
 test('session_update requires an update and uses the existing-session gate', async () => {
   const neither = await callTool(client, 'session_update', {
     server: 'write',
     session_id: state.writeSessionId,
   });
   expect(neither.isError).toBe(true);
-  expect(toolText(neither)).toMatch(/at least one of directory or model/);
+  expect(toolText(neither)).toMatch(
+    /at least one of directory, title, archived, or model/,
+  );
 
   const notAllowlisted = await callTool(client, 'session_update', {
     server: 'beta',
