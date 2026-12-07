@@ -57,6 +57,14 @@ Two OpenCode servers, each with its own session:
 
 Discovery reads OpenCode's service registration at `$XDG_STATE_HOME/opencode/service.json`, or `~/.local/state/opencode/service.json` when `XDG_STATE_HOME` is unset. For a server started manually, add it to `servers.yaml` with its URL and password.
 
+## Prompt workflows
+
+Prompt an existing session by id with `session_id`.
+
+`session_prompt` also creates a new peer session and sends the first prompt in one call. Omit `session_id` to take this path. Pass `directory` to choose the working directory; omit it to use the recipient server's default directory. `title`, `agent`, and `model` are optional creation settings. `session_id` and `directory` are mutually exclusive, and creation settings cannot be combined with `session_id`.
+
+Creating needs global write enablement plus the `create` allowlist token (or `*`). That create decision also authorizes the first prompt. The `create` token never authorizes an existing session. Every result includes `session_id` and `created`.
+
 ## Cross-machine use
 
 Create `~/.config/opencode-peer-mcp/servers.yaml` only when you want additional machines:
@@ -95,7 +103,7 @@ Full parameters and return shapes: [docs/tools.md](https://github.com/jacklaw141
 Writes are disabled by default. To enable them:
 
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
-2. Allowlist target sessions in the config, use `*` for all sessions, or add `create` for `session_create`.
+2. Allowlist target sessions in the config, use `*` for all sessions, or add `create` for `session_create` and for `session_prompt` calls that create a new session.
 
 The implicit `local` server allows all sessions. Configured servers use their own allowlists. No tool argument can bypass an allowlist; only server configuration grants write access.
 

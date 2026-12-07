@@ -240,6 +240,42 @@ describe('prompt signature metadata', () => {
     await server.close();
   });
 
+  it('forwards create-and-prompt options with an omitted session_id', async () => {
+    const promptSession = mock(() => ({
+      session_id: 'created',
+      created: true,
+    }));
+    const { client, server } = await connect({ promptSession });
+    const model = { providerID: 'fixture', id: 'fixture-model' };
+
+    await client.callTool({
+      name: 'session_prompt',
+      arguments: {
+        server: 'local',
+        prompt: 'hello',
+        directory: '/tmp/work',
+        title: 'new title',
+        agent: 'build',
+        model,
+      },
+    });
+
+    expect(promptSession).toHaveBeenCalledWith(
+      'local',
+      undefined,
+      'hello',
+      expect.objectContaining({
+        directory: '/tmp/work',
+        title: 'new title',
+        agent: 'build',
+        model,
+      }),
+    );
+
+    await client.close();
+    await server.close();
+  });
+
   it('passes the caller session id to session_schedule', async () => {
     const schedulePrompt = mock(() => ({
       scheduled: true,

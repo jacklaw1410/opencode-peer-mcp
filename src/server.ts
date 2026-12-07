@@ -13,6 +13,14 @@ const serverArg = z
   .optional()
   .describe('Server id. Omit when exactly one server is available.');
 
+const modelArg = z
+  .object({
+    providerID: z.string().min(1).describe('Provider id (e.g. opencode-go).'),
+    id: z.string().min(1).describe('Model id (e.g. beam-free).'),
+    variant: z.string().optional().describe('Model variant.'),
+  })
+  .optional();
+
 export function createMcpServer(service: PeerService): McpServer {
   const server = new McpServer({ name: 'opencode-peer-mcp', version });
 
@@ -280,16 +288,7 @@ export function createMcpServer(service: PeerService): McpServer {
         .describe('Working directory for the session.'),
       title: z.string().optional().describe('Session title.'),
       agent: z.string().optional().describe('Agent name to use.'),
-      model: z
-        .object({
-          providerID: z
-            .string()
-            .min(1)
-            .describe('Provider id (e.g. opencode-go).'),
-          id: z.string().min(1).describe('Model id (e.g. beam-free).'),
-          variant: z.string().optional().describe('Model variant.'),
-        })
-        .optional(),
+      model: modelArg,
     },
     {
       readOnlyHint: false,
@@ -315,10 +314,14 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'session_prompt',
-    'Prompt a session on one server. Omit the server argument when exactly one server is available.',
+    'Prompt a session on one server. Omit session_id to create a session and send the first prompt to it. Omit the server argument when exactly one server is available.',
     {
       server: serverArg,
-      session_id: z.string().min(1).describe('Session id on that server.'),
+      session_id: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Session id on that server. Omit to create a new session.'),
       prompt: z.string().min(1).describe('Prompt text to send.'),
       wait_for: z
         .number()
@@ -329,6 +332,28 @@ export function createMcpServer(service: PeerService): McpServer {
         .describe(
           'Wait up to this many milliseconds for the remote session to complete, then return its response. Null/omitted returns immediately.',
         ),
+      directory: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+          'Working directory for a new session. Cannot be combined with session_id. Omit for the server default.',
+        ),
+      title: z
+        .string()
+        .optional()
+        .describe(
+          'Title for a new session. Cannot be combined with session_id.',
+        ),
+      agent: z
+        .string()
+        .optional()
+        .describe(
+          'Agent name for a new session. Cannot be combined with session_id.',
+        ),
+      model: modelArg.describe(
+        'Model for a new session. Cannot be combined with session_id.',
+      ),
     },
     {
       readOnlyHint: false,
@@ -336,12 +361,19 @@ export function createMcpServer(service: PeerService): McpServer {
       idempotentHint: false,
       openWorldHint: false,
     },
-    async ({ server, session_id, prompt, wait_for }, extra) => {
+    async (
+      { server, session_id, prompt, wait_for, directory, title, agent, model },
+      extra,
+    ) => {
       try {
         return jsonResult(
           await service.promptSession(server, session_id, prompt, {
             waitFor: wait_for ?? null,
             callerSessionId: readCallerSessionId(extra._meta),
+            directory,
+            title,
+            agent,
+            model,
           }),
         );
       } catch (error) {

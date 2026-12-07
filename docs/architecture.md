@@ -48,13 +48,13 @@ Writes are disabled by default. A write executes only when:
 1. `OPENCODE_PEER_MCP_WRITE_ENABLED=true`; and
 2. the target session is in the server allowlist, or the allowlist contains `*`.
 
-`session_create` uses the literal allowlist entry `create`; `*` covers create as well. The implicit `local` server uses `*`, so it allows every session. No tool argument can override the allowlist; only server configuration grants write access.
+`session_create` uses the literal allowlist entry `create`; `*` covers create as well. `session_prompt` uses `create` when it creates a session, and that decision also authorizes the first prompt to the new session. It uses the target session id when it prompts an existing session, so `create` never authorizes an existing session. The implicit `local` server uses `*`, so it allows every session. No tool argument can override the allowlist; only server configuration grants write access.
 
 `session_schedule` checks permission when the timer is registered. The timer callback does not re-check permission; disabling writes or editing the allowlist afterwards does not cancel a queued prompt. An invalid `delay` throws before any audit entry is written.
 
 ## Audit log
 
-Allowed and denied write attempts are appended as JSON lines to `OPENCODE_PEER_MCP_AUDIT_LOG` or `~/.opencode-peer-mcp/audit.log`. Entries include `timestamp`, `level` (`info`, `warn`, or `error`), `server`, `session`, `tool`, `allowlistDecision`, and `result`.
+Allowed and denied write attempts are appended as JSON lines to `OPENCODE_PEER_MCP_AUDIT_LOG` or `~/.opencode-peer-mcp/audit.log`. Entries include `timestamp`, `level` (`info`, `warn`, or `error`), `server`, `session`, `tool`, `allowlistDecision`, and `result`. `session_prompt` entries also include `created`. A successful create writes one entry for the new session with `created:true`; a create failure writes `session: "__create__"` with `created:false`.
 
 Example:
 
@@ -66,6 +66,7 @@ Example:
   "session": "ses_123",
   "tool": "session_prompt",
   "allowlistDecision": "writes disabled",
-  "result": "denied"
+  "result": "denied",
+  "created": false
 }
 ```
