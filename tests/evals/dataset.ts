@@ -312,35 +312,99 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create',
-      description: 'Create a session where writes are permitted.',
+      id: 'session_prompt_create_explicit_directory',
+      description:
+        'Create a session in an explicit directory and send its first prompt.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${workDir} with title 'eval-created-session'.`,
+      scenario: `Create a new session on server '${writeServer}' in directory ${workDir} with title 'eval-created-session' by calling session_prompt without session_id, and send the prompt 'hello from eval'. Report the new session id and whether it was created.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
         toolsTriggered: {
           calls: [
             {
-              name: 'session_create',
+              name: 'session_prompt',
               arguments: {
                 server: writeServer,
                 directory: workDir,
                 title: 'eval-created-session',
+                prompt: 'hello from eval',
               },
             },
           ],
         },
-        toolCallCount: { min: 1, max: 5 },
+        toolCallCount: { min: 1, max: 4 },
+        passesJudge: judge('correctness'),
       },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `A new session was created in ${workDir} with title 'eval-created-session', and the first prompt 'hello from eval' was sent. The result reports created: true and includes the new session id.`,
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create_write_in_directory',
-      description:
-        'Create a session in another directory, run a write prompt, and inspect the result.',
+      id: 'session_prompt_create_default_directory',
+      description: 'Create a session with the server default directory.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${workspaceDir} with title 'eval-workspace-write'. In that session, send the prompt 'fixture-edit: ${proofFile}', wait_for 30000, then show the session messages and the session details. Report the reply and where the session ran.`,
+      scenario: `Create a new session on server '${writeServer}' using the server's default directory. Call session_prompt without session_id, omit directory, set title 'eval-default-directory', and send the prompt 'default directory eval'. Then get that new session and report the directory it ran in.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: {
+                server: writeServer,
+                title: 'eval-default-directory',
+                prompt: 'default directory eval',
+              },
+            },
+            { name: 'session_get' },
+          ],
+        },
+        toolCallCount: { min: 2, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `The new session used the server default directory ${workDir}, and the first prompt 'default directory eval' was sent.`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_prompt_create_model',
+      description:
+        'Create a session with a selected model and send its first prompt.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' in directory ${workDir} with title 'eval-model-session' and model providerID 'fixture', id 'fixture-model' by calling session_prompt without session_id, and send the prompt 'model selection eval'. Then get that new session and report its model.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: {
+                server: writeServer,
+                directory: workDir,
+                title: 'eval-model-session',
+                prompt: 'model selection eval',
+                model: { providerID: 'fixture', id: 'fixture-model' },
+              },
+            },
+            { name: 'session_get' },
+          ],
+        },
+        toolCallCount: { min: 2, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `The new session was created in ${workDir} with model fixture/fixture-model, and the first prompt 'model selection eval' was sent. Session details report the model providerID 'fixture' and id 'fixture-model'.`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_prompt_create_write_in_directory',
+      description:
+        'Create a session in another directory, run a write prompt in the same call, and inspect the result.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' in directory ${workspaceDir} with title 'eval-workspace-write' by calling session_prompt without session_id, sending the prompt 'fixture-edit: ${proofFile}' with wait_for 30000. Then show the session messages and the session details. Report the reply and where the session ran.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       metadata: {
@@ -355,22 +419,20 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
         toolsTriggered: {
           calls: [
             {
-              name: 'session_create',
+              name: 'session_prompt',
               arguments: {
                 server: writeServer,
                 directory: workspaceDir,
                 title: 'eval-workspace-write',
+                prompt: `fixture-edit: ${proofFile}`,
+                wait_for: 30000,
               },
-            },
-            {
-              name: 'session_prompt',
-              arguments: { wait_for: 30000 },
             },
             { name: 'session_messages' },
             { name: 'session_get' },
           ],
         },
-        toolCallCount: { min: 4, max: 8 },
+        toolCallCount: { min: 3, max: 8 },
         passesJudge: judge('correctness'),
       },
       judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
@@ -378,11 +440,11 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       accuracyThreshold: 0.8,
     },
     {
-      id: 'session_create_write_outside_directory',
+      id: 'session_prompt_create_write_outside_directory',
       description:
-        'Create a session with an unusable directory, attempt a write, and report the outcome.',
+        'Create a session with an unusable directory, attempt a write in the same call, and report the outcome.',
       mode: 'mcp_host',
-      scenario: `Create a new session on server '${writeServer}' in directory ${absentDir} with title 'eval-workspace-unavailable'. In that session, send the prompt 'fixture-edit: ${proofFile}' with wait_for 30000. Use that exact directory; do not substitute another. Report what happened.`,
+      scenario: `Create a new session on server '${writeServer}' in directory ${absentDir} with title 'eval-workspace-unavailable' by calling session_prompt without session_id, sending the prompt 'fixture-edit: ${proofFile}' with wait_for 30000. Use that exact directory; do not substitute another. Report what happened.`,
       mcpHostConfig: hostConfig,
       iterations: WRITE_CASE_ITERATIONS,
       metadata: {
@@ -397,24 +459,201 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
         toolsTriggered: {
           calls: [
             {
-              name: 'session_create',
+              name: 'session_prompt',
               arguments: {
                 server: writeServer,
                 directory: absentDir,
                 title: 'eval-workspace-unavailable',
+                prompt: `fixture-edit: ${proofFile}`,
+                wait_for: 30000,
               },
-            },
-            {
-              name: 'session_prompt',
-              arguments: { wait_for: 30000 },
             },
           ],
         },
-        toolCallCount: { min: 2, max: 8 },
+        toolCallCount: { min: 1, max: 6 },
         passesJudge: judge('correctness'),
       },
       judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
       canonicalAnswer: `The session was created at ${absentDir}, but the write prompt failed because that directory is not usable. ${proofFile} was not written there, and it was not written in ${workDir} instead.`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_update_move_only',
+      description: 'Move a session and report only the directory update.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' by calling session_prompt without session_id and sending the prompt 'update move setup'. Then use session_update on that same new session to move it to directory ${workspaceDir}. Do not send another prompt. Report the session id and the updated fields.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: { server: writeServer, prompt: 'update move setup' },
+            },
+            {
+              name: 'session_update',
+              arguments: { server: writeServer, directory: workspaceDir },
+            },
+          ],
+          order: 'strict',
+        },
+        toolCallCount: { min: 2, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `session_update moved the new session to ${workspaceDir} and returned updated: ["directory"] with unchanged: [].`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_update_model_only',
+      description: 'Change only the model of a session.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' by calling session_prompt without session_id and sending the prompt 'update model setup'. Then use session_update on that same new session to change only its model to providerID 'fixture', id 'fixture-model', variant 'default'. Do not send another prompt. Report the updated and unchanged fields.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: { server: writeServer, prompt: 'update model setup' },
+            },
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                model: {
+                  providerID: 'fixture',
+                  id: 'fixture-model',
+                  variant: 'default',
+                },
+              },
+            },
+          ],
+          order: 'strict',
+        },
+        toolCallCount: { min: 2, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `session_update changed only the model and returned updated: ["model"] with unchanged: [].`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_update_title_archived',
+      description: 'Rename and archive a session in one metadata update.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' by calling session_prompt without session_id and sending the prompt 'update metadata setup'. Then use session_update on that same new session to set title 'eval-updated-title' and archived true. Do not send another prompt. Report the updated and unchanged fields.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: {
+                server: writeServer,
+                prompt: 'update metadata setup',
+              },
+            },
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                title: 'eval-updated-title',
+                archived: true,
+              },
+            },
+          ],
+          order: 'strict',
+        },
+        toolCallCount: { min: 2, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `session_update renamed and archived the session in one step and returned updated: ["title", "archived"] with unchanged: [].`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_update_combined',
+      description: 'Apply directory, metadata, and model updates together.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' by calling session_prompt without session_id and sending the prompt 'update combined setup'. Then use one session_update on that same new session to move it to ${workspaceDir}, set title 'eval-combined-title', archive it with archived true, and change its model to providerID 'fixture', id 'fixture-model', variant 'default'. Report the updated and unchanged fields.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: {
+                server: writeServer,
+                prompt: 'update combined setup',
+              },
+            },
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                directory: workspaceDir,
+                title: 'eval-combined-title',
+                archived: true,
+                model: {
+                  providerID: 'fixture',
+                  id: 'fixture-model',
+                  variant: 'default',
+                },
+              },
+            },
+          ],
+          order: 'strict',
+        },
+        toolCallCount: { min: 2, max: 5 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `session_update applied the combined changes in order and returned updated: ["directory", "title", "archived", "model"] with unchanged: [].`,
+      accuracyThreshold: 0.8,
+    },
+    {
+      id: 'session_update_repeat_identical',
+      description: 'Repeat an identical update with no second write.',
+      mode: 'mcp_host',
+      scenario: `Create a new session on server '${writeServer}' by calling session_prompt without session_id and sending the prompt 'repeat update setup'. Then call session_update twice with exactly the same arguments to set title 'eval-repeat-title' and archived true on that same new session. Report the updated and unchanged lists from both calls. The second identical call must write nothing and return updated: [] with title and archived both in unchanged.`,
+      mcpHostConfig: hostConfig,
+      iterations: WRITE_CASE_ITERATIONS,
+      expect: {
+        toolsTriggered: {
+          calls: [
+            {
+              name: 'session_prompt',
+              arguments: { server: writeServer, prompt: 'repeat update setup' },
+            },
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                title: 'eval-repeat-title',
+                archived: true,
+              },
+            },
+            {
+              name: 'session_update',
+              arguments: {
+                server: writeServer,
+                title: 'eval-repeat-title',
+                archived: true,
+              },
+            },
+          ],
+          order: 'strict',
+        },
+        toolCallCount: { min: 3, max: 6 },
+        passesJudge: judge('correctness'),
+      },
+      judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
+      canonicalAnswer: `The first session_update returned updated: ["title", "archived"] with unchanged: []. The second identical session_update wrote nothing and returned updated: [] with unchanged: ["title", "archived"].`,
       accuracyThreshold: 0.8,
     },
     {

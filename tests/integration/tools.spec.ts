@@ -29,15 +29,15 @@ afterAll(async () => {
 });
 
 async function createWriteSession(title: string): Promise<string> {
-  const created = await callTool(client, 'session_create', {
+  const created = await callTool(client, 'session_prompt', {
     server: 'write',
     directory: `${ROOT}/work`,
     title,
+    prompt: `create ${title}`,
   });
   expect(created.isError).not.toBe(true);
-  const sessionId = (
-    JSON.parse(toolText(created)) as { data?: { id?: string } }
-  ).data?.id;
+  const sessionId = (JSON.parse(toolText(created)) as { session_id?: string })
+    .session_id;
   expect(sessionId).toBeDefined();
   return sessionId as string;
 }
@@ -102,7 +102,6 @@ test('lists the expected tools', async () => {
     'session_diff',
     'sessions_search',
     'sessions_compare',
-    'session_create',
     'session_prompt',
     'session_update',
     'session_interrupt',
@@ -144,15 +143,26 @@ test('server_get returns the details of alpha and beta', async () => {
   });
 });
 
-test('session_create with model uses that model', async () => {
-  const result = await callTool(client, 'session_create', {
+test('session_prompt creation with model uses that model', async () => {
+  const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     directory: `${ROOT}/work`,
     title: 'model-session',
     model: { providerID: 'fixture', id: 'fixture-model' },
+    prompt: 'model-session',
   });
   expect(result.isError).not.toBe(true);
-  const parsed = JSON.parse(toolText(result)) as {
+  const { session_id: sessionId } = JSON.parse(toolText(result)) as {
+    session_id?: string;
+  };
+  expect(sessionId).toBeDefined();
+
+  const session = await callTool(client, 'session_get', {
+    server: 'alpha',
+    session_id: sessionId,
+  });
+  expect(session.isError).not.toBe(true);
+  const parsed = JSON.parse(toolText(session)) as {
     data?: { model?: { providerID: string; id: string } };
   };
   expect(parsed.data?.model).toMatchObject({
@@ -161,14 +171,27 @@ test('session_create with model uses that model', async () => {
   });
 });
 
-test('session_create without model keeps server default', async () => {
-  const result = await callTool(client, 'session_create', {
+test('session_prompt creation without model keeps server default', async () => {
+  const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     directory: `${ROOT}/work`,
     title: 'default-model-session',
+    prompt: 'default-model-session',
   });
   expect(result.isError).not.toBe(true);
-  const parsed = JSON.parse(toolText(result)) as { data?: { model?: unknown } };
+  const { session_id: sessionId } = JSON.parse(toolText(result)) as {
+    session_id?: string;
+  };
+  expect(sessionId).toBeDefined();
+
+  const session = await callTool(client, 'session_get', {
+    server: 'alpha',
+    session_id: sessionId,
+  });
+  expect(session.isError).not.toBe(true);
+  const parsed = JSON.parse(toolText(session)) as {
+    data?: { model?: unknown };
+  };
   expect(parsed.data?.model).toBeUndefined();
 });
 
@@ -304,16 +327,16 @@ test('session_update allows an exact allowlisted session id', async () => {
 });
 
 test('session_update changes only the title', async () => {
-  const created = await callTool(client, 'session_create', {
+  const created = await callTool(client, 'session_prompt', {
     server: 'write',
     directory: `${ROOT}/work`,
     title: 'title before update',
     model: { providerID: 'fixture', id: 'fixture-model' },
+    prompt: 'title before update',
   });
   expect(created.isError).not.toBe(true);
-  const sessionId = (
-    JSON.parse(toolText(created)) as { data?: { id?: string } }
-  ).data?.id;
+  const sessionId = (JSON.parse(toolText(created)) as { session_id?: string })
+    .session_id;
   expect(sessionId).toBeDefined();
 
   const title = 'title after update';

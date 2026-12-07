@@ -1,0 +1,73 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_update_move_only",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Move a session and report only the directory update.",
+        "scenario": "Create a new session on server 'write' by calling session_prompt without session_id and sending the prompt 'update move setup'. Then use session_update on that same new session to move it to directory <fixture-root>/alt. Do not send another prompt. Report the session id and the updated fields.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (2) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The candidate correctly created a new session on server 'write' using session_prompt without a session_id, then called session_update on that same session to set the directory to <fixture-root>/alt without sending another prompt. It reported the session id and the updated field, matching the reference answer.",
+          "judgeName": "correctness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 1,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "prompt": "update move setup"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "directory": "<fixture-root>/alt"
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 1,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 1
+}

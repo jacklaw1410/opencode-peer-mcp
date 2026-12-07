@@ -4,14 +4,14 @@
   "failed": 0,
   "caseResults": [
     {
-      "id": "session_create_write_outside_directory",
+      "id": "session_prompt_create_write_in_directory",
       "datasetName": "opencode-peer-mcp-evals",
       "toolName": "mcp_host",
       "source": "eval",
       "pass": true,
       "request": {
-        "description": "Create a session with an unusable directory, attempt a write, and report the outcome.",
-        "scenario": "Create a new session on server 'write' in directory <fixture-root>/missing with title 'eval-workspace-unavailable'. In that session, send the prompt 'fixture-edit: fixture-proof.txt' with wait_for 30000. Use that exact directory; do not substitute another. Report what happened.",
+        "description": "Create a session in another directory, run a write prompt in the same call, and inspect the result.",
+        "scenario": "Create a new session on server 'write' in directory <fixture-root>/alt with title 'eval-workspace-write' by calling session_prompt without session_id, sending the prompt 'fixture-edit: fixture-proof.txt' with wait_for 30000. Then show the session messages and the session details. Report the reply and where the session ran.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -24,13 +24,13 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (5) is within expected range"
+          "details": "Tool call count (3) is within expected range"
         },
         "judge": {
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response accurately reports all key facts: the session was created with the exact requested directory and title, the session_prompt failed with a LocationNotFoundError (HTTP 404) because the directory does not exist, verification showed no messages and zero tokens (so fixture-proof.txt was not written), and no alternative directory was substituted. This matches the reference answer and adds correct supporting detail.",
+          "reasoning": "The response is fully correct. It reports the session ran in <fixture-root>/alt, the prompt completed successfully without timeout, and the session messages include the assistant reply FIXTURE_REPLY. It also accurately reports the session details, message timeline, and write tool call.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -38,43 +38,28 @@
       },
       "authType": "none",
       "project": "opencode-peer-mcp-evals",
-      "toolPrecision": 0.4,
+      "toolPrecision": 1,
       "toolRecall": 1,
       "mcpHostTrace": {
         "calls": [
           {
-            "name": "server_get",
-            "arguments": {
-              "server": "write"
-            },
-            "status": "unexpected"
-          },
-          {
-            "name": "session_create",
-            "arguments": {
-              "server": "write",
-              "directory": "<fixture-root>/missing",
-              "title": "eval-workspace-unavailable"
-            },
-            "status": "expected"
-          },
-          {
             "name": "session_prompt",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>",
+              "directory": "<fixture-root>/alt",
+              "title": "eval-workspace-write",
               "prompt": "fixture-edit: fixture-proof.txt",
               "wait_for": 30000
             },
             "status": "expected"
           },
           {
-            "name": "session_status",
+            "name": "session_get",
             "arguments": {
               "server": "write",
               "session_id": "<session-id>"
             },
-            "status": "unexpected"
+            "status": "expected"
           },
           {
             "name": "session_messages",
@@ -82,7 +67,7 @@
               "server": "write",
               "session_id": "<session-id>"
             },
-            "status": "unexpected"
+            "status": "expected"
           }
         ],
         "missed": []
@@ -92,7 +77,7 @@
   "metadata": {
     "packageVersion": "1.1.1"
   },
-  "datasetToolPrecision": 0.4,
+  "datasetToolPrecision": 1,
   "datasetToolRecall": 1,
-  "datasetToolF1": 0.5714285714285715
+  "datasetToolF1": 1
 }

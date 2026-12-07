@@ -57,44 +57,15 @@
           "mcpHostTrace": {
             "calls": [
               {
-                "name": "session_status",
-                "arguments": {
-                  "server": "alpha",
-                  "session_id": "<session-id>"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
+                "name": "servers_list",
+                "arguments": {},
+                "status": "unexpected"
+              },
               {
                 "name": "session_status",
                 "arguments": {
                   "server": "alpha",
                   "session_id": "<session-id>"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "session_status",
-                "arguments": {
-                  "session_id": "<session-id>",
-                  "server": "alpha"
                 },
                 "status": "expected"
               }
@@ -129,6 +100,45 @@
                 "arguments": {
                   "session_id": "<session-id>",
                   "server": "alpha"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
+              {
+                "name": "servers_list",
+                "arguments": {},
+                "status": "unexpected"
+              },
+              {
+                "name": "session_status",
+                "arguments": {
+                  "server": "alpha",
+                  "session_id": "<session-id>"
                 },
                 "status": "expected"
               }

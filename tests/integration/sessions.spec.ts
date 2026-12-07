@@ -32,15 +32,26 @@ test('session_get returns the fixture session', async () => {
   expect(toolText(result)).toContain(state.alphaSessionId);
 });
 
-test('session_create places the session in the requested directory', async () => {
+test('session_prompt creation places the session in the requested directory', async () => {
   const directory = `${ROOT}/alt`;
-  const result = await callTool(client, 'session_create', {
+  const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     directory,
     title: 'location-fixture',
+    prompt: 'location-fixture',
   });
   expect(result.isError).not.toBe(true);
-  const body = JSON.parse(toolText(result)) as {
+  const { session_id: sessionId } = JSON.parse(toolText(result)) as {
+    session_id?: string;
+  };
+  expect(sessionId).toBeDefined();
+
+  const session = await callTool(client, 'session_get', {
+    server: 'alpha',
+    session_id: sessionId,
+  });
+  expect(session.isError).not.toBe(true);
+  const body = JSON.parse(toolText(session)) as {
     data?: { location?: { directory?: string } };
   };
   expect(body.data?.location?.directory).toBe(directory);
@@ -76,15 +87,27 @@ test('sessions_compare returns both sessions', async () => {
   expect(toolText(result)).toContain('beta');
 });
 
-test('session_create does not fall back when the directory does not exist', async () => {
+test('session_prompt creation does not fall back when the directory does not exist', async () => {
   const directory = `${ROOT}/missing`;
-  const result = await callTool(client, 'session_create', {
+  const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     directory,
     title: 'missing-location-fixture',
+    prompt: 'missing-location-fixture',
   });
-  expect(result.isError).not.toBe(true);
-  const body = JSON.parse(toolText(result)) as {
+  expect(result.isError).toBe(true);
+  const text = toolText(result);
+  expect(text).toContain('Location not found');
+  const match = text.match(/created session (\S+):/);
+  expect(match).not.toBeNull();
+  const sessionId = match?.[1] as string;
+
+  const session = await callTool(client, 'session_get', {
+    server: 'alpha',
+    session_id: sessionId,
+  });
+  expect(session.isError).not.toBe(true);
+  const body = JSON.parse(toolText(session)) as {
     data?: { location?: { directory?: string } };
   };
   expect(body.data?.location?.directory).toBe(directory);

@@ -1,0 +1,84 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_update_repeat_identical",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Repeat an identical update with no second write.",
+        "scenario": "Create a new session on server 'write' by calling session_prompt without session_id and sending the prompt 'repeat update setup'. Then call session_update twice with exactly the same arguments to set title 'eval-repeat-title' and archived true on that same new session. Report the updated and unchanged lists from both calls. The second identical call must write nothing and return updated: [] with title and archived both in unchanged.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (3) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The response accurately reports the first session_update returned updated: [\"title\", \"archived\"] with unchanged: [], and the second identical call returned updated: [] with unchanged: [\"title\", \"archived\"]. This matches the reference answer completely.",
+          "judgeName": "correctness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 1,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "prompt": "repeat update setup"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "title": "eval-repeat-title",
+              "archived": true
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "archived": true,
+              "server": "write",
+              "session_id": "<session-id>",
+              "title": "eval-repeat-title"
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 1,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 1
+}

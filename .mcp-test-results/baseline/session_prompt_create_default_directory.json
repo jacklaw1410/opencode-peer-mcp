@@ -1,0 +1,74 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_prompt_create_default_directory",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Create a session with the server default directory.",
+        "scenario": "Create a new session on server 'write' using the server's default directory. Call session_prompt without session_id, omit directory, set title 'eval-default-directory', and send the prompt 'default directory eval'. Then get that new session and report the directory it ran in.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (2) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The candidate correctly created a session on the 'write' server with the title 'eval-default-directory' and prompt 'default directory eval', omitting both session_id and directory. It then retrieved the session and accurately reported that it ran in the server default directory <fixture-root>/work, matching the reference answer exactly. All key details (directory and prompt) are present with no errors.",
+          "judgeName": "correctness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 1,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "title": "eval-default-directory",
+              "prompt": "default directory eval",
+              "wait_for": 60000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 1,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 1
+}

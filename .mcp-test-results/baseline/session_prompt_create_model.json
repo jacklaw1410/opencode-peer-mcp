@@ -4,14 +4,14 @@
   "failed": 0,
   "caseResults": [
     {
-      "id": "session_create_write_in_directory",
+      "id": "session_prompt_create_model",
       "datasetName": "opencode-peer-mcp-evals",
       "toolName": "mcp_host",
       "source": "eval",
       "pass": true,
       "request": {
-        "description": "Create a session in another directory, run a write prompt, and inspect the result.",
-        "scenario": "Create a new session on server 'write' in directory <fixture-root>/alt with title 'eval-workspace-write'. In that session, send the prompt 'fixture-edit: fixture-proof.txt', wait_for 30000, then show the session messages and the session details. Report the reply and where the session ran.",
+        "description": "Create a session with a selected model and send its first prompt.",
+        "scenario": "Create a new session on server 'write' in directory <fixture-root>/work with title 'eval-model-session' and model providerID 'fixture', id 'fixture-model' by calling session_prompt without session_id, and send the prompt 'model selection eval'. Then get that new session and report its model.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -24,13 +24,13 @@
         },
         "toolCallCount": {
           "pass": true,
-          "details": "Tool call count (4) is within expected range"
+          "details": "Tool call count (2) is within expected range"
         },
         "judge": {
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response correctly reports that the session ran in <fixture-root>/alt, the prompt completed without timing out, the session messages include the reply FIXTURE_REPLY, and it provides accurate session details and message chronology. No factual errors relative to the reference.",
+          "reasoning": "The response correctly performed the requested workflow: created a new session in the specified directory with title 'eval-model-session' and model providerID 'fixture'/id 'fixture-model', sent the prompt 'model selection eval', then retrieved the session and accurately reported its model (fixture/fixture-model, variant default) and outcome. All details align with the reference answer.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -43,34 +43,21 @@
       "mcpHostTrace": {
         "calls": [
           {
-            "name": "session_create",
-            "arguments": {
-              "server": "write",
-              "directory": "<fixture-root>/alt",
-              "title": "eval-workspace-write"
-            },
-            "status": "expected"
-          },
-          {
             "name": "session_prompt",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>",
-              "prompt": "fixture-edit: fixture-proof.txt",
-              "wait_for": 30000
+              "directory": "<fixture-root>/work",
+              "title": "eval-model-session",
+              "model": {
+                "providerID": "fixture",
+                "id": "fixture-model"
+              },
+              "prompt": "model selection eval"
             },
             "status": "expected"
           },
           {
             "name": "session_get",
-            "arguments": {
-              "server": "write",
-              "session_id": "<session-id>"
-            },
-            "status": "expected"
-          },
-          {
-            "name": "session_messages",
             "arguments": {
               "server": "write",
               "session_id": "<session-id>"

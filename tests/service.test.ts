@@ -818,64 +818,6 @@ describe('PeerService', () => {
     });
   });
 
-  describe('createSession', () => {
-    it('denies create when the gate is closed', async () => {
-      const http = { request: mock() };
-      const service = new PeerService({
-        servers: [{ ...servers[0], allowlist: ['create'] }],
-        http: http as never,
-        writable: false,
-      });
-      await expect(
-        service.createSession('local', { directory: '/tmp' }),
-      ).rejects.toThrow(/Write denied: writes disabled/);
-      expect(http.request).not.toHaveBeenCalled();
-    });
-
-    it('allows create when enabled and allowlisted', async () => {
-      const http = {
-        request: mock(async () => ({ data: { id: 'created' } })),
-      };
-      const logger = { log: mock(async () => undefined) };
-      const service = new PeerService({
-        servers: [{ ...servers[0], allowlist: ['create'] }],
-        http: http as never,
-        writable: true,
-        logger: logger as never,
-      });
-      const result = await service.createSession('local', {
-        directory: '/tmp',
-      });
-      expect(result.data.id).toBe('created');
-      expect(http.request).toHaveBeenCalled();
-      expect(logger.log).toHaveBeenCalled();
-    });
-
-    it('sends a missing directory as the session location', async () => {
-      const http = {
-        request: mock(async () => ({ data: { id: 'created' } })),
-      };
-      const server = { ...servers[0], allowlist: ['create'] };
-      const service = new PeerService({
-        servers: [server],
-        http: http as never,
-        writable: true,
-      });
-      const directory = '/tmp/opencode/missing-directory';
-      await service.createSession('local', {
-        directory,
-        title: 'probe',
-      });
-      expect(http.request).toHaveBeenCalledWith(server, '/api/session', {
-        method: 'POST',
-        body: {
-          title: 'probe',
-          location: { directory },
-        },
-      });
-    });
-  });
-
   describe('interruptSession', () => {
     it('denies interrupt when the gate is closed', async () => {
       const http = { request: mock() };

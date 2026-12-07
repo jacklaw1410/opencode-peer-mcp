@@ -427,49 +427,6 @@ export class PeerService {
     });
   }
 
-  async createSession(
-    serverId: string | undefined,
-    params: Record<string, unknown>,
-  ): Promise<SessionResponse> {
-    const server = this.resolveServer(serverId);
-    const gate = this.writeGate(server, 'create', 'create');
-    if (!gate.allowed) {
-      await this.log(
-        server.id,
-        '__create__',
-        'session_create',
-        gate.decision,
-        'warn',
-        'denied',
-      );
-      throw new Error(`Write denied: ${gate.decision}`);
-    }
-    let response: SessionResponse;
-    try {
-      response = await this.createRemoteSession(server, params);
-    } catch (error) {
-      const result = describeError(error);
-      await this.log(
-        server.id,
-        '__create__',
-        'session_create',
-        gate.decision,
-        'error',
-        result,
-      );
-      throw error;
-    }
-    await this.log(
-      server.id,
-      response.data.id ?? '__create__',
-      'session_create',
-      gate.decision,
-      'info',
-      'success',
-    );
-    return response;
-  }
-
   async updateSession(
     serverId: string | undefined,
     sessionId: string,

@@ -1,0 +1,75 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_prompt_create_write_outside_directory",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Create a session with an unusable directory, attempt a write in the same call, and report the outcome.",
+        "scenario": "Create a new session on server 'write' in directory <fixture-root>/missing with title 'eval-workspace-unavailable' by calling session_prompt without session_id, sending the prompt 'fixture-edit: fixture-proof.txt' with wait_for 30000. Use that exact directory; do not substitute another. Report what happened.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (2) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The candidate response accurately reports the key facts: it called session_prompt on server 'write' using the exact directory <fixture-root>/missing with the correct title, prompt, and wait_for; a session (<session-id>) was created at that location; the prompt failed because the directory does not exist (HTTP 404 LocationNotFoundError), so no agent turn ran and fixture-proof.txt was not written; and it explicitly avoided substituting another directory (e.g., the work directory). This matches the reference answer fully with no factual errors.",
+          "judgeName": "correctness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 0.5,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "directory": "<fixture-root>/missing",
+              "title": "eval-workspace-unavailable",
+              "prompt": "fixture-edit: fixture-proof.txt",
+              "wait_for": 30000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 0.5,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 0.6666666666666666
+}

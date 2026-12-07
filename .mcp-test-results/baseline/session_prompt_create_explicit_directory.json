@@ -1,0 +1,75 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_prompt_create_explicit_directory",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Create a session in an explicit directory and send its first prompt.",
+        "scenario": "Create a new session on server 'write' in directory <fixture-root>/work with title 'eval-created-session' by calling session_prompt without session_id, and send the prompt 'hello from eval'. Report the new session id and whether it was created.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (2) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The candidate response fully satisfies the task: it called session_prompt on server 'write' in the specified directory with title 'eval-created-session' and prompt 'hello from eval' without providing a session_id, then verified via session_get. It correctly reports the new session id (<session-id>) and that it was created (created: true), matching the reference answer. Additional details (title, directory, prompt, reply, idle outcome) are consistent with the tool outputs and contain no inaccuracies.",
+          "judgeName": "correctness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 0.5,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "directory": "<fixture-root>/work",
+              "title": "eval-created-session",
+              "prompt": "hello from eval",
+              "wait_for": 30000
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_get",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>"
+            },
+            "status": "unexpected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 0.5,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 0.6666666666666666
+}

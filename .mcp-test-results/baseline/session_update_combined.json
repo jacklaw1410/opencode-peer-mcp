@@ -1,0 +1,80 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "caseResults": [
+    {
+      "id": "session_update_combined",
+      "datasetName": "opencode-peer-mcp-evals",
+      "toolName": "mcp_host",
+      "source": "eval",
+      "pass": true,
+      "request": {
+        "description": "Apply directory, metadata, and model updates together.",
+        "scenario": "Create a new session on server 'write' by calling session_prompt without session_id and sending the prompt 'update combined setup'. Then use one session_update on that same new session to move it to <fixture-root>/alt, set title 'eval-combined-title', archive it with archived true, and change its model to providerID 'fixture', id 'fixture-model', variant 'default'. Report the updated and unchanged fields.",
+        "mcpHostConfig": {
+          "provider": "openai",
+          "model": "deepseek-v4.1-flash"
+        }
+      },
+      "expectations": {
+        "toolsTriggered": {
+          "pass": true,
+          "details": "All tool call expectations met"
+        },
+        "toolCallCount": {
+          "pass": true,
+          "details": "Tool call count (2) is within expected range"
+        },
+        "judge": {
+          "pass": true,
+          "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
+          "score": 1,
+          "reasoning": "The candidate response correctly performed the task: it created a new session via session_prompt on server 'write' with the prompt 'update combined setup', then applied a single session_update call returning updated: [\"directory\", \"title\", \"archived\", \"model\"] and unchanged: []. This matches the reference answer exactly, and the reported field values (directory, title, archived, model with variant) align with the scenario requirements. No inaccuracies or omissions.",
+          "judgeName": "correctness",
+          "judgeProvider": "openai",
+          "judgeModel": "deepseek-v4.1-flash"
+        }
+      },
+      "authType": "none",
+      "project": "opencode-peer-mcp-evals",
+      "toolPrecision": 1,
+      "toolRecall": 1,
+      "mcpHostTrace": {
+        "calls": [
+          {
+            "name": "session_prompt",
+            "arguments": {
+              "server": "write",
+              "prompt": "update combined setup"
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_update",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "directory": "<fixture-root>/alt",
+              "title": "eval-combined-title",
+              "archived": true,
+              "model": {
+                "providerID": "fixture",
+                "id": "fixture-model",
+                "variant": "default"
+              }
+            },
+            "status": "expected"
+          }
+        ],
+        "missed": []
+      }
+    }
+  ],
+  "metadata": {
+    "packageVersion": "1.1.1"
+  },
+  "datasetToolPrecision": 1,
+  "datasetToolRecall": 1,
+  "datasetToolF1": 1
+}

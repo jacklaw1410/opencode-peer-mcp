@@ -59,9 +59,9 @@ Discovery reads OpenCode's service registration at `$XDG_STATE_HOME/opencode/ser
 
 ## Prompt workflows
 
-Prompt an existing session by id with `session_id`.
+The basic workflow is create-and-prompt: call `session_prompt` without `session_id` to create a new peer session and send the first prompt in one call. Pass `directory` to choose the working directory; omit it to use the recipient server's default directory. `title`, `agent`, and `model` are optional creation settings.
 
-`session_prompt` also creates a new peer session and sends the first prompt in one call. Omit `session_id` to take this path. Pass `directory` to choose the working directory; omit it to use the recipient server's default directory. `title`, `agent`, and `model` are optional creation settings. `session_id` and `directory` are mutually exclusive, and creation settings cannot be combined with `session_id`.
+To prompt an existing session, pass its `session_id`. `session_id` and `directory` are mutually exclusive, and creation settings cannot be combined with `session_id`.
 
 Creating needs global write enablement plus the `create` allowlist token (or `*`). That create decision also authorizes the first prompt. The `create` token never authorizes an existing session. Every result includes `session_id` and `created`.
 
@@ -102,7 +102,7 @@ When a config file exists, discovery does not run and only configured servers ar
 | ------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Servers       | `servers_list`, `server_get`                                                                                                | Discover available targets and descriptions. |
 | Read          | `sessions_list`, `session_get`, `session_status`, `session_messages`, `session_diff`, `sessions_search`, `sessions_compare` | Never mutate OpenCode state.                 |
-| Write (gated) | `session_create`, `session_prompt`, `session_update`, `session_interrupt`, `session_schedule`                               | Require the write gate and allowlist.        |
+| Write (gated) | `session_prompt`, `session_update`, `session_interrupt`, `session_schedule`                                                 | Require the write gate and allowlist.        |
 
 Full parameters and return shapes: [docs/tools.md](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/tools.md).
 
@@ -111,7 +111,10 @@ Full parameters and return shapes: [docs/tools.md](https://github.com/jacklaw141
 Writes are disabled by default. To enable them:
 
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
-2. Allowlist target sessions in the config, use `*` for all sessions, or add `create` for `session_create` and for `session_prompt` calls that create a new session.
+2. Configure the allowlist:
+   - Add `create` (or `*`) to allow new sessions created through `session_prompt`. The create token covers that new session and its first prompt.
+   - Add a session id (or `*`) to allow writes to an existing session.
+   - `create` never authorizes an existing session, even one whose id is `create`.
 
 The implicit `local` server allows all sessions. Configured servers use their own allowlists. No tool argument can bypass an allowlist; only server configuration grants write access.
 

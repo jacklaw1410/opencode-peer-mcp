@@ -59,8 +59,8 @@
               {
                 "name": "sessions_list",
                 "arguments": {
-                  "search": "peer-mcp-fixture",
-                  "server": "alpha"
+                  "server": "alpha",
+                  "search": "peer-mcp-fixture"
                 },
                 "status": "expected"
               }
@@ -76,8 +76,8 @@
               {
                 "name": "sessions_list",
                 "arguments": {
-                  "search": "peer-mcp-fixture",
-                  "server": "alpha"
+                  "server": "alpha",
+                  "search": "peer-mcp-fixture"
                 },
                 "status": "expected"
               }

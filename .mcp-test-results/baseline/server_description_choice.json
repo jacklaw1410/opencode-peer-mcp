@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The candidate correctly identifies `beta` as the best server for data analysis and reporting, citing its description matching data analysis, reporting, and dashboards. This fully matches the reference answer with no errors or omissions.",
+          "reasoning": "The response correctly identifies `beta` as the best fit for data analysis and reporting, citing its description of data analysis, reporting, and dashboards. This fully matches the reference answer with no errors.",
           "judgeName": "correctness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"

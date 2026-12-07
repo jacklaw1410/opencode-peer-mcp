@@ -80,25 +80,6 @@
               {
                 "name": "sessions_compare",
                 "arguments": {
-                  "session_a": "<session-id>",
-                  "server_a": "alpha",
-                  "session_b": "<session-id>",
-                  "server_b": "beta"
-                },
-                "status": "expected"
-              }
-            ],
-            "missed": []
-          }
-        },
-        {
-          "pass": true,
-          "isInfrastructureError": false,
-          "mcpHostTrace": {
-            "calls": [
-              {
-                "name": "sessions_compare",
-                "arguments": {
                   "server_a": "alpha",
                   "session_a": "<session-id>",
                   "server_b": "beta",
@@ -194,10 +175,10 @@
               {
                 "name": "sessions_compare",
                 "arguments": {
-                  "session_a": "<session-id>",
                   "server_a": "alpha",
-                  "session_b": "<session-id>",
-                  "server_b": "beta"
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
                 },
                 "status": "expected"
               }
@@ -211,10 +192,24 @@
           "mcpHostTrace": {
             "calls": [
               {
-                "name": "servers_list",
-                "arguments": {},
-                "status": "unexpected"
-              },
+                "name": "sessions_compare",
+                "arguments": {
+                  "server_a": "alpha",
+                  "session_a": "<session-id>",
+                  "server_b": "beta",
+                  "session_b": "<session-id>"
+                },
+                "status": "expected"
+              }
+            ],
+            "missed": []
+          }
+        },
+        {
+          "pass": true,
+          "isInfrastructureError": false,
+          "mcpHostTrace": {
+            "calls": [
               {
                 "name": "sessions_compare",
                 "arguments": {
