@@ -23,14 +23,14 @@ When a config file exists, discovery does not run. Only the servers in the file 
 
 ## Server fields
 
-| Field          | Required | Description                                                                                           |
-| -------------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| `id`           | yes      | Stable server identifier used by tools.                                                               |
-| `description`  | no       | What the server is best used for. Agents use it to choose a server.                                   |
-| `url`          | yes      | Base URL of the OpenCode server.                                                                      |
-| `password_env` | yes      | Environment variable holding the Basic auth password.                                                 |
-| `timeout_ms`   | no       | Per-request timeout; defaults to `15000`.                                                             |
-| `allowlist`    | no       | Session ids allowed for writes; `*` allows all sessions and create. `create` allows session creation. |
+| Field          | Required | Description                                                                                                                                                   |
+| -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | yes      | Stable server identifier used by tools.                                                                                                                       |
+| `description`  | no       | What the server is best used for. Agents use it to choose a server.                                                                                           |
+| `url`          | yes      | Base URL of the OpenCode server.                                                                                                                              |
+| `password_env` | yes      | Environment variable holding the Basic auth password.                                                                                                         |
+| `timeout_ms`   | no       | Per-request timeout; defaults to `15000`.                                                                                                                     |
+| `allowlist`    | no       | Session ids allowed for writes; `*` allows all sessions and create. `create` lets `session_prompt` create a session; it never authorizes an existing session. |
 
 Example:
 
@@ -78,6 +78,6 @@ Server-addressed tools accept an optional `server` argument:
 To allow writes:
 
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
-2. Allow the target session: configured servers use their allowlist (`*` allows all, `create` allows session creation); the implicit `local` server allows all sessions.
+2. Allow the target session: configured servers use their allowlist (`*` allows all, `create` lets `session_prompt` create a session); `create` never authorizes an existing session. The implicit `local` server allows all sessions.
 
 No tool argument can bypass the allowlist. Denied writes are recorded in the audit log and return an error to the MCP client.
