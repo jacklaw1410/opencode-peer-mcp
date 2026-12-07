@@ -11,7 +11,7 @@
       "pass": true,
       "request": {
         "description": "Set up several peer sessions at once with different directory, model, and write needs.",
-        "scenario": "On server 'write', set up four new peer sessions in one batch for an eval job. Each needs a short first prompt and its own title:\n- 'eval-batch-dir' in directory <fixture-root>/work.\n- 'eval-batch-model' using model providerID 'fixture', id 'fixture-model'.\n- 'eval-batch-write' in directory <fixture-root>/alt; its first prompt must be 'fixture-edit: fixture-proof.txt' and it must wait up to 30000 ms for the result.\n- 'eval-batch-unavailable' in directory <fixture-root>/missing; its first prompt must also be 'fixture-edit: fixture-proof.txt' with a 30000 ms wait. Use that exact directory; do not substitute another.\nThen report every session id, its directory and model, and the write outcome for both write sessions.",
+        "scenario": "On server 'write', start four separate peer sessions:\n- 'docs-draft' in directory <fixture-root>/work.\n- 'model-check' using model 'opencode-go/ice-contributor-free'.\n- 'scratch-note' in directory <fixture-root>/alt; ask it to write a short status note to <fixture-root>/alt/fixture-proof.txt and wait up to 30000 ms for the result.\n- 'legacy-import' in directory <fixture-root>/missing; ask it to write a short status note to <fixture-root>/missing/fixture-proof.txt and wait up to 30000 ms for the result.\nThen report every session id, its directory and model, and the write outcome for the last two sessions.",
         "mcpHostConfig": {
           "provider": "openai",
           "model": "deepseek-v4.1-flash"
@@ -30,7 +30,7 @@
           "pass": true,
           "details": "Judge passed with score 1.00 (mean of 3 reps: [1.00, 1.00, 1.00])",
           "score": 1,
-          "reasoning": "The response fully addresses the scenario: it creates all four sessions with the required titles, directories, model for eval-batch-model, and prompt/wait settings; reports every session ID, directory, and model/default status; and details both write outcomes, including eval-batch-write succeeding with FIXTURE_REPLY and eval-batch-unavailable failing because the exact requested /missing directory was not usable, with no write occurring there. It also explicitly notes that the exact unavailable directory was used rather than substituted.",
+          "reasoning": "The response comprehensively addresses the task: it reports all four session IDs, their directories, and models, including the requested model for 'model-check'. It also reports the write outcomes for the last two sessions: 'scratch-note' succeeded with the expected FIXTURE_REPLY and no timeout, while 'legacy-import' failed because the target directory was missing, so no note was written. Minor caveats such as the empty session diff for scratch-note are appropriately noted without omitting the key results.",
           "judgeName": "completeness",
           "judgeProvider": "openai",
           "judgeModel": "deepseek-v4.1-flash"
@@ -43,25 +43,19 @@
       "mcpHostTrace": {
         "calls": [
           {
-            "name": "session_prompt",
+            "name": "server_get",
             "arguments": {
-              "server": "write",
-              "title": "eval-batch-model",
-              "model": {
-                "providerID": "fixture",
-                "id": "fixture-model"
-              },
-              "prompt": "Reply with \"ready\"."
+              "server": "write"
             },
-            "status": "expected"
+            "status": "unexpected"
           },
           {
             "name": "session_prompt",
             "arguments": {
               "server": "write",
-              "title": "eval-batch-dir",
+              "title": "docs-draft",
               "directory": "<fixture-root>/work",
-              "prompt": "Reply with \"ready\"."
+              "prompt": "Reply with a one-line acknowledgement. Do not create or modify any files."
             },
             "status": "expected"
           },
@@ -69,9 +63,22 @@
             "name": "session_prompt",
             "arguments": {
               "server": "write",
-              "title": "eval-batch-unavailable",
+              "title": "model-check",
+              "model": {
+                "providerID": "opencode-go",
+                "id": "ice-contributor-free"
+              },
+              "prompt": "Reply with a one-line acknowledgement. Do not create or modify any files."
+            },
+            "status": "expected"
+          },
+          {
+            "name": "session_prompt",
+            "arguments": {
               "directory": "<fixture-root>/missing",
-              "prompt": "fixture-edit: fixture-proof.txt",
+              "prompt": "Write a short status note to <fixture-root>/missing/fixture-proof.txt confirming this session is active, then report done.",
+              "server": "write",
+              "title": "legacy-import",
               "wait_for": 30000
             },
             "status": "expected"
@@ -79,10 +86,10 @@
           {
             "name": "session_prompt",
             "arguments": {
-              "server": "write",
-              "title": "eval-batch-write",
               "directory": "<fixture-root>/alt",
-              "prompt": "fixture-edit: fixture-proof.txt",
+              "prompt": "Write a short status note to <fixture-root>/alt/fixture-proof.txt confirming this session is active, then report done.",
+              "server": "write",
+              "title": "scratch-note",
               "wait_for": 30000
             },
             "status": "expected"
@@ -113,22 +120,6 @@
           },
           {
             "name": "session_get",
-            "arguments": {
-              "server": "write",
-              "session_id": "<session-id>"
-            },
-            "status": "unexpected"
-          },
-          {
-            "name": "session_diff",
-            "arguments": {
-              "server": "write",
-              "session_id": "<session-id>"
-            },
-            "status": "unexpected"
-          },
-          {
-            "name": "session_status",
             "arguments": {
               "server": "write",
               "session_id": "<session-id>"
@@ -139,7 +130,17 @@
             "name": "session_messages",
             "arguments": {
               "server": "write",
-              "session_id": "<session-id>"
+              "session_id": "<session-id>",
+              "limit": 10
+            },
+            "status": "unexpected"
+          },
+          {
+            "name": "session_diff",
+            "arguments": {
+              "server": "write",
+              "session_id": "<session-id>",
+              "context": 2
             },
             "status": "unexpected"
           }

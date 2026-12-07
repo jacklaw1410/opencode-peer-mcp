@@ -19,6 +19,12 @@ export type FixtureState = {
   alphaSessionId: string;
   betaSessionId: string;
   writeSessionId: string;
+  writeUpdateSessionIds?: {
+    move: string;
+    model: string;
+    metadata: string;
+    combined: string;
+  };
 };
 
 export const INTEGRATION_LAYOUT: FixtureLayout = {
@@ -87,6 +93,15 @@ function fixtureConfig(modelPort: number): string {
           package: '@opencode/ai/providers/openai-compatible',
           settings: { baseURL: `http://127.0.0.1:${modelPort}/v1` },
           models: { [MODEL_ID]: { name: 'Fixture model' } },
+        },
+        'opencode-go': {
+          name: 'OpenCode Go',
+          package: '@opencode/ai/providers/openai-compatible',
+          settings: { baseURL: `http://127.0.0.1:${modelPort}/v1` },
+          models: {
+            'ice-contributor-free': { name: 'Ice contributor free' },
+            'iceman-contributor-free': { name: 'Iceman contributor free' },
+          },
         },
       },
     },
@@ -298,10 +313,21 @@ export async function startFixtures(
       createSession(layout.root, servers[1]),
       createSession(layout.root, servers[2], 'peer-mcp-write-fixture'),
     ]);
+    const [updateMoveId, updateModelId, updateMetadataId, updateCombinedId] =
+      await Promise.all([
+        createSession(layout.root, servers[2], 'mobile-nav-notes'),
+        createSession(layout.root, servers[2], 'api-cleanup'),
+        createSession(layout.root, servers[2], 'release-checklist'),
+        createSession(layout.root, servers[2], 'deploy-draft'),
+      ]);
     state.sessions.push(
       { ...servers[0], id: alphaId },
       { ...servers[1], id: betaId },
       { ...servers[2], id: writeId },
+      { ...servers[2], id: updateMoveId },
+      { ...servers[2], id: updateModelId },
+      { ...servers[2], id: updateMetadataId },
+      { ...servers[2], id: updateCombinedId },
     );
 
     const yaml = [
@@ -333,6 +359,12 @@ export async function startFixtures(
           alphaSessionId: alphaId,
           betaSessionId: betaId,
           writeSessionId: writeId,
+          writeUpdateSessionIds: {
+            move: updateMoveId,
+            model: updateModelId,
+            metadata: updateMetadataId,
+            combined: updateCombinedId,
+          },
         },
         null,
         2,

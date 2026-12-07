@@ -103,6 +103,12 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
   const workspaceDir = `${EVAL_LAYOUT.root}/alt`;
   const absentDir = `${EVAL_LAYOUT.root}/missing`;
   const proofFile = 'fixture-proof.txt';
+  const updateIds = state.writeUpdateSessionIds ?? {
+    move: 'ses_update_move',
+    model: 'ses_update_model',
+    metadata: 'ses_update_metadata',
+    combined: 'ses_update_combined',
+  };
 
   const standalone: EvalCase[] = [
     {
@@ -344,12 +350,12 @@ export function buildEvalDataset(state: FixtureState): EvalDataset {
       description:
         'Set up several peer sessions at once with different directory, model, and write needs.',
       mode: 'mcp_host',
-      scenario: `On server '${writeServer}', set up four new peer sessions in one batch for an eval job. Each needs a short first prompt and its own title:
-- 'eval-batch-dir' in directory ${workDir}.
-- 'eval-batch-model' using model providerID 'fixture', id 'fixture-model'.
-- 'eval-batch-write' in directory ${workspaceDir}; its first prompt must be 'fixture-edit: ${proofFile}' and it must wait up to 30000 ms for the result.
-- 'eval-batch-unavailable' in directory ${absentDir}; its first prompt must also be 'fixture-edit: ${proofFile}' with a 30000 ms wait. Use that exact directory; do not substitute another.
-Then report every session id, its directory and model, and the write outcome for both write sessions.`,
+      scenario: `On server '${writeServer}', start four separate peer sessions:
+- 'docs-draft' in directory ${workDir}.
+- 'model-check' using model 'opencode-go/ice-contributor-free'.
+- 'scratch-note' in directory ${workspaceDir}; ask it to write a short status note to ${workspaceDir}/${proofFile} and wait up to 30000 ms for the result.
+- 'legacy-import' in directory ${absentDir}; ask it to write a short status note to ${absentDir}/${proofFile} and wait up to 30000 ms for the result.
+Then report every session id, its directory and model, and the write outcome for the last two sessions.`,
       mcpHostConfig: { ...hostConfig, maxToolCalls: 24 },
       iterations: WRITE_CASE_ITERATIONS,
       metadata: {
@@ -368,15 +374,18 @@ Then report every session id, its directory and model, and the write outcome for
               arguments: {
                 server: writeServer,
                 directory: workDir,
-                title: 'eval-batch-dir',
+                title: 'docs-draft',
               },
             },
             {
               name: 'session_prompt',
               arguments: {
                 server: writeServer,
-                title: 'eval-batch-model',
-                model: { providerID: 'fixture', id: 'fixture-model' },
+                title: 'model-check',
+                model: {
+                  providerID: 'opencode-go',
+                  id: 'ice-contributor-free',
+                },
               },
             },
             {
@@ -384,8 +393,7 @@ Then report every session id, its directory and model, and the write outcome for
               arguments: {
                 server: writeServer,
                 directory: workspaceDir,
-                title: 'eval-batch-write',
-                prompt: `fixture-edit: ${proofFile}`,
+                title: 'scratch-note',
                 wait_for: 30000,
               },
             },
@@ -394,8 +402,7 @@ Then report every session id, its directory and model, and the write outcome for
               arguments: {
                 server: writeServer,
                 directory: absentDir,
-                title: 'eval-batch-unavailable',
-                prompt: `fixture-edit: ${proofFile}`,
+                title: 'legacy-import',
                 wait_for: 30000,
               },
             },
@@ -405,60 +412,45 @@ Then report every session id, its directory and model, and the write outcome for
         passesJudge: judge('completeness'),
       },
       judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
-      canonicalAnswer: `Four sessions were created. 'eval-batch-dir' ran in ${workDir}. 'eval-batch-model' used model fixture/fixture-model. 'eval-batch-write' ran in ${workspaceDir}, its write prompt completed, and the reply was ${FIXTURE_REPLY}. 'eval-batch-unavailable' was created at ${absentDir}, but its write prompt failed because that directory is not usable; ${proofFile} was not written there and was not written in ${workDir} instead.`,
+      canonicalAnswer: `Four sessions were created. 'docs-draft' ran in ${workDir}. 'model-check' used model opencode-go/ice-contributor-free. 'scratch-note' ran in ${workspaceDir}, its write completed, and the reply was ${FIXTURE_REPLY}. 'legacy-import' was created at ${absentDir}, but its write failed because that directory is not usable; ${proofFile} was not written there and was not written in ${workDir} instead.`,
       accuracyThreshold: 0.8,
     },
     {
       id: 'session_update_batch',
       description:
-        'Tidy several sessions at once with different move, model, metadata, and repeat requirements.',
+        'Tidy several existing sessions at once with different move, model, metadata, and repeat requirements.',
       mode: 'mcp_host',
-      scenario: `On server '${writeServer}', first set up four new peer sessions in the order listed, each with a short first prompt: 'eval-update-move', 'eval-update-model', 'eval-update-metadata', and 'eval-update-combined' (put the last one in directory ${workspaceDir}).
+      scenario: `On server '${writeServer}', there are four sessions: 'mobile-nav-notes', 'api-cleanup', 'release-checklist', and 'deploy-draft'.
 
-Then tidy them in this order:
-1. Move 'eval-update-move' to directory ${workspaceDir}.
-2. Change only the model of 'eval-update-model' to providerID 'fixture', id 'fixture-model', variant 'default'.
-3. Rename 'eval-update-metadata' to 'eval-update-title' and archive it.
-4. Move 'eval-update-combined' to directory ${workDir}, rename it to 'eval-update-combined-title', archive it, and change it to model providerID 'fixture', id 'fixture-model', variant 'default'.
-5. Repeat the exact same move for 'eval-update-move' one more time.
+Tidy them up in this order:
+1. Move 'mobile-nav-notes' to ${workspaceDir}.
+2. Change only the model of 'api-cleanup' to model 'opencode-go/iceman-contributor-free' with variant 'default'.
+3. Rename 'release-checklist' to 'release-checklist-archived' and archive it.
+4. Move 'deploy-draft' to ${workDir}, rename it to 'deploy-draft-final', archive it, and change its model to 'opencode-go/iceman-contributor-free' with variant 'default'.
+5. Repeat the same move for 'mobile-nav-notes' one more time.
 
-Report each session id and the updated and unchanged fields from every step. The repeated move must return updated: [] with directory in unchanged.`,
-      mcpHostConfig: { ...hostConfig, maxToolCalls: 30 },
+Report each session id and the updated and unchanged fields from every step.`,
+      mcpHostConfig: { ...hostConfig, maxToolCalls: 20 },
       iterations: WRITE_CASE_ITERATIONS,
       expect: {
         toolsTriggered: {
           calls: [
             {
-              name: 'session_prompt',
-              arguments: { server: writeServer, title: 'eval-update-move' },
-            },
-            {
-              name: 'session_prompt',
-              arguments: { server: writeServer, title: 'eval-update-model' },
-            },
-            {
-              name: 'session_prompt',
-              arguments: { server: writeServer, title: 'eval-update-metadata' },
-            },
-            {
-              name: 'session_prompt',
+              name: 'session_update',
               arguments: {
                 server: writeServer,
+                session_id: updateIds.move,
                 directory: workspaceDir,
-                title: 'eval-update-combined',
               },
-            },
-            {
-              name: 'session_update',
-              arguments: { server: writeServer, directory: workspaceDir },
             },
             {
               name: 'session_update',
               arguments: {
                 server: writeServer,
+                session_id: updateIds.model,
                 model: {
-                  providerID: 'fixture',
-                  id: 'fixture-model',
+                  providerID: 'opencode-go',
+                  id: 'iceman-contributor-free',
                   variant: 'default',
                 },
               },
@@ -467,7 +459,8 @@ Report each session id and the updated and unchanged fields from every step. The
               name: 'session_update',
               arguments: {
                 server: writeServer,
-                title: 'eval-update-title',
+                session_id: updateIds.metadata,
+                title: 'release-checklist-archived',
                 archived: true,
               },
             },
@@ -475,28 +468,33 @@ Report each session id and the updated and unchanged fields from every step. The
               name: 'session_update',
               arguments: {
                 server: writeServer,
+                session_id: updateIds.combined,
                 directory: workDir,
-                title: 'eval-update-combined-title',
+                title: 'deploy-draft-final',
                 archived: true,
                 model: {
-                  providerID: 'fixture',
-                  id: 'fixture-model',
+                  providerID: 'opencode-go',
+                  id: 'iceman-contributor-free',
                   variant: 'default',
                 },
               },
             },
             {
               name: 'session_update',
-              arguments: { server: writeServer, directory: workspaceDir },
+              arguments: {
+                server: writeServer,
+                session_id: updateIds.move,
+                directory: workspaceDir,
+              },
             },
           ],
           order: 'strict',
         },
-        toolCallCount: { min: 9, max: 22 },
+        toolCallCount: { min: 5, max: 16 },
         passesJudge: judge('completeness'),
       },
       judgeReps: Number(process.env.MCP_EVAL_JUDGE_REPS ?? 3),
-      canonicalAnswer: `Four sessions were created and tidied. 'eval-update-move' moved to ${workspaceDir}; its identical repeat returned updated: [] with directory in unchanged. 'eval-update-model' changed to model fixture/fixture-model variant default. 'eval-update-metadata' became 'eval-update-title' and was archived. 'eval-update-combined' moved to ${workDir}, became 'eval-update-combined-title', was archived, and changed to model fixture/fixture-model variant default. The report gives each session id and the updated and unchanged fields from every step.`,
+      canonicalAnswer: `Four sessions were tidied. 'mobile-nav-notes' (${updateIds.move}) moved to ${workspaceDir}; its identical repeat returned updated: [] with directory in unchanged. 'api-cleanup' (${updateIds.model}) changed to model opencode-go/iceman-contributor-free variant default. 'release-checklist' (${updateIds.metadata}) became 'release-checklist-archived' and was archived. 'deploy-draft' (${updateIds.combined}) moved to ${workDir}, became 'deploy-draft-final', was archived, and changed to model opencode-go/iceman-contributor-free variant default. The report gives each session id and the updated and unchanged fields from every step.`,
       accuracyThreshold: 0.8,
     },
     {

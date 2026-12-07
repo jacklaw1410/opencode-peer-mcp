@@ -3,10 +3,12 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 // Local OpenAI-compatible model for the fixture OpenCode servers. It never
 // contacts a model provider. Prompts pick the behavior:
 // - `fixture-edit: <absolute path>` makes the session write that file.
+// - a prompt that asks to write/save a note and includes an absolute path does the same.
 // - `fixture-slow` holds the reply until the client disconnects or 60 s pass.
 // - anything else gets the fixed reply.
 export const FIXTURE_REPLY = 'FIXTURE_REPLY';
 const EDIT_PATTERN = /fixture-edit: (\S+)/;
+const WRITE_PATH_PATTERN = /\b(?:write|save|add)\b[\s\S]*?(\/\S+)/i;
 const SLOW_MARKER = 'fixture-slow';
 const SLOW_MS = 60_000;
 
@@ -43,7 +45,7 @@ function decide(messages: Message[]): Reply {
   const last = messages.at(-1);
   if (last?.role === 'tool') return { kind: 'text', text: FIXTURE_REPLY };
   const prompt = lastUserText(messages);
-  const edit = EDIT_PATTERN.exec(prompt);
+  const edit = EDIT_PATTERN.exec(prompt) ?? WRITE_PATH_PATTERN.exec(prompt);
   if (edit) {
     return {
       kind: 'tool',
