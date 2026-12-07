@@ -1,6 +1,24 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from 'bun:test';
 import { readFileSync } from 'node:fs';
-import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { HttpClient } from '../../src/http.js';
+import { Logger } from '../../src/logger.js';
+import { createMcpServer } from '../../src/server.js';
+import { PeerService } from '../../src/service.js';
+import type { ResolvedServer } from '../../src/types.js';
 import { callTool, connectClient, pollTool, toolText } from './client.js';
 import { FIXTURE_REPLY } from './fixture-model.js';
 import { ROOT, readState } from './fixtures.js';
@@ -220,27 +238,68 @@ test('session_prompt creates in the server default directory when directory is o
   expect(sessionData.data.location?.directory).toBe(`${ROOT}/work`);
 });
 
-test('session_prompt rejects session_id and directory together', async () => {
-  const result = await callTool(client, 'session_prompt', {
-    server: 'alpha',
-    session_id: state.alphaSessionId,
-    prompt: 'nope',
-    directory: `${ROOT}/alt`,
+test('session_prompt moves and applies the model to an existing session before prompting', async () => {
+  const created = await callTool(client, 'session_create', {
+    server: 'write',
+    directory: `${ROOT}/work`,
   });
-  expect(result.isError).toBe(true);
-  expect(toolText(result)).toContain('session_id and directory');
+  expect(created.isError).not.toBe(true);
+  const sessionId = (JSON.parse(toolText(created)) as { data: { id: string } })
+    .data.id;
+
+  const result = await callTool(client, 'session_prompt', {
+    server: 'write',
+    session_id: sessionId,
+    prompt: 'moved and modeled session',
+    directory: `${ROOT}/alt`,
+    model: { providerID: 'fixture', id: 'fixture-model' },
+    wait_for: 10000,
+  });
+  expect(result.isError).not.toBe(true);
+  const parsed = JSON.parse(toolText(result)) as {
+    awaited: boolean;
+    session_id: string;
+    created: boolean;
+    message: { type: string } | null;
+  };
+  expect(parsed.session_id).toBe(sessionId);
+  expect(parsed.created).toBe(false);
+  expect(parsed.awaited).toBe(true);
+  expect(parsed.message).not.toBeNull();
+
+  const session = await callTool(client, 'session_get', {
+    server: 'write',
+    session_id: sessionId,
+  });
+  const sessionData = JSON.parse(toolText(session)) as {
+    data: { location?: { directory?: string } };
+  };
+  expect(sessionData.data.location?.directory).toBe(`${ROOT}/alt`);
+
+  const messages = await pollTool(
+    client,
+    'session_messages',
+    { server: 'write', session_id: sessionId },
+    (text) => text.includes(FIXTURE_REPLY),
+  );
+  expect(toolText(messages)).toContain(FIXTURE_REPLY);
 });
 
-test('session_prompt rejects creation options together with session_id', async () => {
-  const result = await callTool(client, 'session_prompt', {
-    server: 'alpha',
-    session_id: state.alphaSessionId,
-    prompt: 'nope',
-    title: 'not allowed',
+for (const [name, options] of [
+  ['title', { title: 'not allowed' }],
+  ['agent', { agent: 'build' }],
+] as const) {
+  test(`session_prompt rejects ${name} together with session_id`, async () => {
+    const result = await callTool(client, 'session_prompt', {
+      server: 'alpha',
+      session_id: state.alphaSessionId,
+      prompt: 'nope',
+      ...options,
+    });
+    expect(result.isError).toBe(true);
+    expect(toolText(result)).toContain('create a new session');
   });
-  expect(result.isError).toBe(true);
-  expect(toolText(result)).toContain('create a new session');
-});
+}
 
 test('session_prompt reports created:false for an existing allowlisted session', async () => {
   const result = await callTool(client, 'session_prompt', {
@@ -330,4 +389,213 @@ test('session_interrupt stops a slow prompt and the session goes idle', async ()
     (text) => text.includes('"idle"'),
   );
   expect(toolText(idle)).toContain('"idle"');
+});
+
+describe('stub server failure paths', () => {
+  let httpServer: Server;
+  let server: ResolvedServer;
+  let auditDir: string;
+  let auditPath: string;
+  let requests: string[];
+  let failCreate = false;
+  let failPrompt = false;
+  let failMove = false;
+  let failModel = false;
+
+  beforeAll(async () => {
+    httpServer = createServer((req, res) => {
+      res.setHeader('content-type', 'application/json');
+      requests.push(req.url ?? '');
+      if (req.method === 'POST' && req.url === '/api/session') {
+        if (failCreate) {
+          res.statusCode = 500;
+          res.end('create failed');
+          return;
+        }
+        res.end(JSON.stringify({ data: { id: 'created-session' } }));
+        return;
+      }
+      if (req.method === 'POST' && req.url?.endsWith('/move')) {
+        if (failMove) {
+          res.statusCode = 500;
+          res.end('move failed');
+          return;
+        }
+        res.end(JSON.stringify({ data: {} }));
+        return;
+      }
+      if (req.method === 'POST' && req.url?.endsWith('/model')) {
+        if (failModel) {
+          res.statusCode = 500;
+          res.end('model failed');
+          return;
+        }
+        res.end(JSON.stringify({ data: {} }));
+        return;
+      }
+      if (req.method === 'POST' && req.url?.endsWith('/prompt')) {
+        if (failPrompt) {
+          res.statusCode = 500;
+          res.end('prompt failed');
+          return;
+        }
+        res.end(JSON.stringify({ data: { id: 'msg-1' } }));
+        return;
+      }
+      res.statusCode = 404;
+      res.end('not found');
+    });
+    await new Promise<void>((resolve) => {
+      httpServer.listen(0, '127.0.0.1', resolve);
+    });
+    const { port } = httpServer.address() as AddressInfo;
+    server = {
+      id: 'fake',
+      url: `http://127.0.0.1:${port}/`,
+      username: '',
+      password: '',
+      timeoutMs: 5000,
+      allowlist: ['*'],
+    };
+    auditDir = await mkdtemp(path.join(tmpdir(), 'peer-mcp-prompt-failure-'));
+    auditPath = path.join(auditDir, 'audit.log');
+  });
+
+  beforeEach(async () => {
+    requests = [];
+    failCreate = false;
+    failPrompt = false;
+    failMove = false;
+    failModel = false;
+    await writeFile(auditPath, '');
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => {
+      httpServer.close((error) => (error ? reject(error) : resolve()));
+    });
+    await rm(auditDir, { recursive: true, force: true });
+  });
+
+  async function callStub(
+    args: Record<string, unknown>,
+  ): Promise<{ isError?: boolean; text: string }> {
+    const service = new PeerService({
+      servers: [server],
+      http: new HttpClient(),
+      writable: true,
+      logger: new Logger(auditPath),
+    });
+    const mcp = createMcpServer(service);
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await mcp.connect(serverTransport);
+    const stubClient = new Client({ name: 'test', version: '1.0.0' });
+    await stubClient.connect(clientTransport);
+    const result = await stubClient.callTool({
+      name: 'session_prompt',
+      arguments: args,
+    });
+    const text = (result.content as Array<{ text: string }>)
+      .map((item) => item.text)
+      .join('');
+    await stubClient.close();
+    await mcp.close();
+    return { isError: result.isError === true, text };
+  }
+
+  async function auditLines(): Promise<Array<Record<string, unknown>>> {
+    const content = await readFile(auditPath, 'utf8');
+    if (content.trim() === '') return [];
+    return content
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+  }
+
+  test('a prompt failure after create includes the created session id and logs created:true', async () => {
+    failPrompt = true;
+
+    const result = await callStub({ server: 'fake', prompt: 'hello' });
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain(
+      'Prompt failed for created session created-session',
+    );
+
+    const entries = await auditLines();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      server: 'fake',
+      session: 'created-session',
+      tool: 'session_prompt',
+      created: true,
+    });
+    expect(entries[0]?.session).not.toBe('__create__');
+  });
+
+  test('a create HTTP failure logs __create__ with created:false', async () => {
+    failCreate = true;
+
+    const result = await callStub({ server: 'fake', prompt: 'hello' });
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('create failed');
+
+    const entries = await auditLines();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      server: 'fake',
+      session: '__create__',
+      tool: 'session_prompt',
+      created: false,
+      result: expect.stringContaining('create failed'),
+    });
+  });
+
+  test('a move failure does not send the prompt and logs created:false', async () => {
+    failMove = true;
+
+    const result = await callStub({
+      server: 'fake',
+      session_id: 'existing-session',
+      prompt: 'hello',
+      directory: '/tmp/moved',
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('Failed to move session existing-session');
+    expect(requests).toEqual(['/api/session/existing-session/move']);
+    const entries = await auditLines();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      session: 'existing-session',
+      created: false,
+      result: expect.stringContaining('Failed to move session'),
+    });
+  });
+
+  test('a model failure does not send the prompt and logs created:false', async () => {
+    failModel = true;
+
+    const result = await callStub({
+      server: 'fake',
+      session_id: 'existing-session',
+      prompt: 'hello',
+      model: { providerID: 'fixture', id: 'fixture-model' },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain(
+      'Failed to set model for session existing-session',
+    );
+    expect(requests).toEqual(['/api/session/existing-session/model']);
+    const entries = await auditLines();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      session: 'existing-session',
+      created: false,
+      result: expect.stringContaining('Failed to set model'),
+    });
+  });
 });

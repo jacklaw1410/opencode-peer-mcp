@@ -314,7 +314,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'session_prompt',
-    'Prompt a session on one server. Omit session_id to create a session and send the first prompt to it. Omit the server argument when exactly one server is available.',
+    'Prompt a session on one server. Omit session_id to create a session and send the first prompt to it. With session_id, directory moves the session and model changes it for the next call before the prompt. Omit the server argument when exactly one server is available.',
     {
       server: serverArg,
       session_id: z
@@ -337,7 +337,7 @@ export function createMcpServer(service: PeerService): McpServer {
         .min(1)
         .optional()
         .describe(
-          'Working directory for a new session. Cannot be combined with session_id. Omit for the server default.',
+          'Working directory. For a new session it sets the location; for an existing session it moves the session before the prompt. Omit for the server default.',
         ),
       title: z
         .string()
@@ -352,7 +352,7 @@ export function createMcpServer(service: PeerService): McpServer {
           'Agent name for a new session. Cannot be combined with session_id.',
         ),
       model: modelArg.describe(
-        'Model for a new session. Cannot be combined with session_id.',
+        'Model for a new session, or a model to apply to an existing session before the prompt. It changes the session from its next call; it is not a per-message override.',
       ),
     },
     {

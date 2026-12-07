@@ -61,7 +61,7 @@ Discovery reads OpenCode's service registration at `$XDG_STATE_HOME/opencode/ser
 
 Prompt an existing session by id with `session_id`.
 
-`session_prompt` also creates a new peer session and sends the first prompt in one call. Omit `session_id` to take this path. Pass `directory` to choose the working directory; omit it to use the recipient server's default directory. `title`, `agent`, and `model` are optional creation settings. `session_id` and `directory` are mutually exclusive, and creation settings cannot be combined with `session_id`.
+`session_prompt` also creates a new peer session and sends the first prompt in one call. Omit `session_id` to take this path. Pass `directory` to choose the working directory; omit it to use the recipient server's default directory. `title` and `agent` are optional creation settings and cannot be combined with `session_id`. `model` and `directory` also work with `session_id`: before the prompt, the session moves to `directory` and applies `model` from its next call. `model` is not a per-message override.
 
 Creating needs global write enablement plus the `create` allowlist token (or `*`). That create decision also authorizes the first prompt. The `create` token never authorizes an existing session. Every result includes `session_id` and `created`.
 
