@@ -2,11 +2,33 @@ import { z } from 'zod';
 
 // passthrough keeps fields the tools do not read, so tool output stays unchanged.
 const sessionTime = z
-  .object({ busy: z.number().optional(), idle: z.number().optional() })
+  .object({
+    busy: z.number().optional(),
+    idle: z.number().optional(),
+    archived: z.number().nullable().optional(),
+  })
+  .passthrough();
+
+const sessionLocation = z
+  .object({ directory: z.string().optional() })
+  .passthrough();
+
+const sessionModel = z
+  .object({
+    providerID: z.string().optional(),
+    id: z.string().optional(),
+    variant: z.string().optional(),
+  })
   .passthrough();
 
 const session = z
-  .object({ id: z.string().optional(), time: sessionTime.optional() })
+  .object({
+    id: z.string().optional(),
+    title: z.string().nullable().optional(),
+    time: sessionTime.optional(),
+    location: sessionLocation.nullable().optional(),
+    model: sessionModel.nullable().optional(),
+  })
   .passthrough();
 
 const message = z.object({ type: z.string().optional() }).passthrough();

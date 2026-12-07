@@ -65,6 +65,14 @@ Prompt an existing session by id with `session_id`.
 
 Creating needs global write enablement plus the `create` allowlist token (or `*`). That create decision also authorizes the first prompt. The `create` token never authorizes an existing session. Every result includes `session_id` and `created`.
 
+## Update workflows
+
+Update an existing session with `session_update` when you need to change its working directory, title, archive state, or model without sending a prompt. Pass at least one of `directory`, `title`, `archived`, or `model`. `archived: true` archives the session and `archived: false` restores it. Title and archive changes go in one session PATCH when both are supplied. It uses the existing-session write gate, so the `create` token never authorizes an update.
+
+After the gate, the tool reads the session with `GET /api/session/{sessionID}` and compares each requested field with the current state. Directory equality ignores trailing separators only, preserving the root `/`; the caller's original value is still sent, so server path rewriting can still force a repeat write. Already-matching fields are skipped, so only differing fields are written. Pending writes keep the fixed order directory, title/archive PATCH, then model. Success returns `session_id`, `updated` in applied order, and `unchanged` in canonical directory, title, archived, model field order. A repeated identical call returns `updated: []`. If the read fails, no write is attempted and the error says retrying is safe.
+
+Updates remain non-atomic with no rollback. The call stops at the first failure, earlier writes remain applied, and later fields are not attempted. The error and audit entry report applied, unchanged, failed, and not-attempted fields. Retrying after a partial failure re-reads state and skips fields already at the requested value, so it is safe from duplicate effects, but success is not guaranteed. There is no compare-and-swap: concurrent writers are last-write-wins.
+
 ## Cross-machine use
 
 Create `~/.config/opencode-peer-mcp/servers.yaml` only when you want additional machines:
@@ -94,7 +102,7 @@ When a config file exists, discovery does not run and only configured servers ar
 | ------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Servers       | `servers_list`, `server_get`                                                                                                | Discover available targets and descriptions. |
 | Read          | `sessions_list`, `session_get`, `session_status`, `session_messages`, `session_diff`, `sessions_search`, `sessions_compare` | Never mutate OpenCode state.                 |
-| Write (gated) | `session_create`, `session_prompt`, `session_interrupt`, `session_schedule`                                                 | Require the write gate and allowlist.        |
+| Write (gated) | `session_create`, `session_prompt`, `session_update`, `session_interrupt`, `session_schedule`                               | Require the write gate and allowlist.        |
 
 Full parameters and return shapes: [docs/tools.md](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/tools.md).
 

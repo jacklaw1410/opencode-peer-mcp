@@ -3,6 +3,19 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it, mock } from 'bun:test';
 import { createMcpServer } from '../src/server.js';
 
+async function connect(service: unknown) {
+  const server = createMcpServer(service as never);
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  const client = new Client(
+    { name: 'test', version: '1.0.0' },
+    { capabilities: {} },
+  );
+  await client.connect(clientTransport);
+  return { client, server };
+}
+
 describe('createMcpServer', () => {
   it('registers the bootstrap tools and serves servers_list', async () => {
     const service = {
@@ -47,6 +60,7 @@ describe('createMcpServer', () => {
       'sessions_compare',
       'session_create',
       'session_prompt',
+      'session_update',
       'session_interrupt',
       'session_schedule',
     ]);
@@ -54,6 +68,7 @@ describe('createMcpServer', () => {
     for (const name of [
       'session_create',
       'session_prompt',
+      'session_update',
       'session_interrupt',
       'session_schedule',
     ]) {
@@ -62,6 +77,16 @@ describe('createMcpServer', () => {
         'allowed',
       );
     }
+
+    const updateTool = tools.tools.find(
+      (tool) => tool.name === 'session_update',
+    );
+    expect(updateTool?.inputSchema.description).toContain(
+      'directory, title, archived, model, or a combination',
+    );
+    expect(Object.keys(updateTool?.inputSchema.properties ?? {})).toEqual(
+      expect.arrayContaining(['directory', 'title', 'archived', 'model']),
+    );
 
     const result = await client.callTool({
       name: 'servers_list',
@@ -120,6 +145,64 @@ describe('session_create model parameter', () => {
       },
     });
     expect(none.isError).not.toBe(true);
+
+    await client.close();
+    await server.close();
+  });
+});
+
+describe('session_update', () => {
+  it('forwards directory and model updates', async () => {
+    const updateSession = mock(() => ({
+      session_id: 'session-1',
+      updated: ['directory', 'model'],
+    }));
+    const { client, server } = await connect({ updateSession });
+    const model = { providerID: 'fixture', id: 'fixture-model' };
+
+    const result = await client.callTool({
+      name: 'session_update',
+      arguments: {
+        server: 'local',
+        session_id: 'session-1',
+        directory: '/tmp/alt',
+        title: 'new title',
+        archived: false,
+        model,
+      },
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(updateSession).toHaveBeenCalledWith('local', 'session-1', {
+      directory: '/tmp/alt',
+      title: 'new title',
+      archived: false,
+      model,
+    });
+
+    await client.close();
+    await server.close();
+  });
+
+  it('rejects a call when neither update is given', async () => {
+    const updateSession = mock();
+    const { client, server } = await connect({ updateSession });
+
+    const result = await client.callTool({
+      name: 'session_update',
+      arguments: { server: 'local', session_id: 'session-1' },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      {
+        type: 'text',
+        text: expect.stringContaining(
+          'session_update requires at least one of directory, title, archived, or model.',
+        ),
+      },
+    ]);
+    expect(updateSession).not.toHaveBeenCalled();
 
     await client.close();
     await server.close();
@@ -202,19 +285,6 @@ describe('optional server argument', () => {
 });
 
 describe('prompt signature metadata', () => {
-  async function connect(service: unknown) {
-    const server = createMcpServer(service as never);
-    const [clientTransport, serverTransport] =
-      InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client(
-      { name: 'test', version: '1.0.0' },
-      { capabilities: {} },
-    );
-    await client.connect(clientTransport);
-    return { client, server };
-  }
-
   it('passes the caller session id to session_prompt', async () => {
     const promptSession = mock(() => ({ data: { id: 'msg-1' } }));
     const { client, server } = await connect({ promptSession });

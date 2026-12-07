@@ -1,7 +1,7 @@
 import type { ZodType } from 'zod';
 import type { ResolvedServer } from './types.js';
 import { HttpClient, type HttpRequestOptions } from './http.js';
-import { Logger, type LogEntry } from './logger.js';
+import { Logger, type LogEntry, type LogLevel } from './logger.js';
 import { evaluatePermission, type PermissionResult } from './permission.js';
 import { signPrompt } from './signature.js';
 import {
@@ -71,6 +71,52 @@ export interface SessionDiffOptions {
   from?: string;
   to?: string;
   context?: number;
+}
+
+export interface SessionUpdateOptions {
+  directory?: string;
+  title?: string;
+  archived?: boolean;
+  model?: { providerID: string; id: string; variant?: string };
+}
+
+export type SessionUpdateKind = 'directory' | 'title' | 'archived' | 'model';
+
+type SessionUpdateStep = 'directory' | 'metadata' | 'model';
+
+type SessionMetadataField = Extract<SessionUpdateKind, 'title' | 'archived'>;
+
+const SESSION_UPDATE_STEP_DETAIL: Record<SessionUpdateStep, string> = {
+  directory: 'directory update failed',
+  metadata: 'metadata update failed',
+  model: 'model update failed',
+};
+
+interface SessionUpdateState {
+  server: ResolvedServer;
+  sessionId: string;
+  allowlistDecision: string;
+  planned: SessionUpdateKind[];
+  unchanged: SessionUpdateKind[];
+  applied: SessionUpdateKind[];
+}
+
+export const SESSION_UPDATE_REQUIRED_MESSAGE =
+  'session_update requires at least one of directory, title, archived, or model.';
+
+export function hasSessionUpdateFields(options: SessionUpdateOptions): boolean {
+  return (
+    options.directory !== undefined ||
+    options.title !== undefined ||
+    options.archived !== undefined ||
+    options.model !== undefined
+  );
+}
+
+export interface SessionUpdateResult {
+  session_id: string;
+  updated: SessionUpdateKind[];
+  unchanged: SessionUpdateKind[];
 }
 
 export interface PromptSignatureOptions {
@@ -215,6 +261,7 @@ export class PeerService {
         sessionId,
         'session_schedule',
         gate.decision,
+        'warn',
         'denied',
       );
       throw new Error(`Write denied: ${gate.decision}`);
@@ -240,15 +287,17 @@ export class PeerService {
           sessionId,
           'session_schedule',
           gate.decision,
+          'info',
           'success',
         );
       } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error);
+        const msg = errorMessage(error);
         await this.log(
           server.id,
           sessionId,
           'session_schedule',
           gate.decision,
+          'error',
           `error: ${msg}`,
         );
       }
@@ -259,6 +308,7 @@ export class PeerService {
       sessionId,
       'session_schedule',
       gate.decision,
+      'info',
       'scheduled',
     );
     return { scheduled: true, fires_at: fireAt, delay_ms: fireIn };
@@ -389,6 +439,7 @@ export class PeerService {
         '__create__',
         'session_create',
         gate.decision,
+        'warn',
         'denied',
       );
       throw new Error(`Write denied: ${gate.decision}`);
@@ -403,6 +454,7 @@ export class PeerService {
         '__create__',
         'session_create',
         gate.decision,
+        'error',
         result,
       );
       throw error;
@@ -412,9 +464,203 @@ export class PeerService {
       response.data.id ?? '__create__',
       'session_create',
       gate.decision,
+      'info',
       'success',
     );
     return response;
+  }
+
+  async updateSession(
+    serverId: string | undefined,
+    sessionId: string,
+    options: SessionUpdateOptions,
+  ): Promise<SessionUpdateResult> {
+    if (!hasSessionUpdateFields(options)) {
+      throw new Error(SESSION_UPDATE_REQUIRED_MESSAGE);
+    }
+    const server = this.resolveServer(serverId);
+    const gate = this.writeGate(server, sessionId);
+    if (!gate.allowed) {
+      await this.log(
+        server.id,
+        sessionId,
+        'session_update',
+        gate.decision,
+        'warn',
+        'denied',
+      );
+      throw new Error(`Write denied: ${gate.decision}`);
+    }
+
+    const sessionPath = `/api/session/${encodeURIComponent(sessionId)}`;
+    const planned: SessionUpdateKind[] = [];
+    if (options.directory !== undefined) planned.push('directory');
+    if (options.title !== undefined) planned.push('title');
+    if (options.archived !== undefined) planned.push('archived');
+    if (options.model !== undefined) planned.push('model');
+
+    let current: SessionResponse;
+    try {
+      current = await this.parsed(sessionResponseSchema, server, sessionPath);
+    } catch (error) {
+      const detail = errorMessage(error);
+      const plannedText = listOrNone(planned);
+      await this.log(
+        server.id,
+        sessionId,
+        'session_update',
+        gate.decision,
+        'error',
+        `error: read failed; applied=none; unchanged=none; not_attempted=${plannedText}; no writes were attempted; retrying is safe: ${detail}`,
+      );
+      throw new Error(
+        `Session ${sessionId} read failed; applied: none; unchanged: none; not attempted: ${plannedText}; no writes were attempted; retrying is safe: ${detail}`,
+        { cause: error },
+      );
+    }
+
+    const unchanged: SessionUpdateKind[] = [];
+    const currentDirectory = current.data.location?.directory;
+    if (
+      options.directory !== undefined &&
+      currentDirectory !== undefined &&
+      normalizeDirectoryForComparison(currentDirectory) ===
+        normalizeDirectoryForComparison(options.directory)
+    ) {
+      unchanged.push('directory');
+    }
+    if (options.title !== undefined && current.data.title === options.title) {
+      unchanged.push('title');
+    }
+    if (
+      options.archived !== undefined &&
+      (typeof current.data.time?.archived === 'number') === options.archived
+    ) {
+      unchanged.push('archived');
+    }
+    if (options.model !== undefined) {
+      const currentModel = current.data.model;
+      const sameModel =
+        currentModel?.providerID === options.model.providerID &&
+        currentModel?.id === options.model.id &&
+        (options.model.variant === undefined ||
+          currentModel?.variant === options.model.variant);
+      if (sameModel) unchanged.push('model');
+    }
+
+    const state: SessionUpdateState = {
+      server,
+      sessionId,
+      allowlistDecision: gate.decision,
+      planned,
+      unchanged,
+      applied: [],
+    };
+
+    if (options.directory !== undefined && !unchanged.includes('directory')) {
+      const directory = options.directory;
+      await this.applySessionUpdateStep(state, 'directory', ['directory'], () =>
+        this.options.http.request(server, `${sessionPath}/move`, {
+          method: 'POST',
+          body: { directory },
+        }),
+      );
+    }
+
+    const metadataFields: SessionMetadataField[] = [];
+    if (options.title !== undefined && !unchanged.includes('title')) {
+      metadataFields.push('title');
+    }
+    if (options.archived !== undefined && !unchanged.includes('archived')) {
+      metadataFields.push('archived');
+    }
+    if (metadataFields.length > 0) {
+      const body: { title?: string; archived?: boolean } = {};
+      if (metadataFields.includes('title')) body.title = options.title;
+      if (metadataFields.includes('archived')) body.archived = options.archived;
+      await this.applySessionUpdateStep(state, 'metadata', metadataFields, () =>
+        this.options.http.request(server, sessionPath, {
+          method: 'PATCH',
+          body,
+        }),
+      );
+    }
+
+    if (options.model !== undefined && !unchanged.includes('model')) {
+      const model = options.model;
+      await this.applySessionUpdateStep(state, 'model', ['model'], () =>
+        this.options.http.request(server, `${sessionPath}/model`, {
+          method: 'POST',
+          body: { model },
+        }),
+      );
+    }
+
+    await this.log(
+      server.id,
+      sessionId,
+      'session_update',
+      gate.decision,
+      'info',
+      `success: applied=${listOrNone(state.applied)}; unchanged=${listOrNone(state.unchanged)}`,
+    );
+    return {
+      session_id: sessionId,
+      updated: state.applied,
+      unchanged: state.unchanged,
+    };
+  }
+
+  private async applySessionUpdateStep(
+    state: SessionUpdateState,
+    step: SessionUpdateStep,
+    fields: SessionUpdateKind[],
+    request: () => Promise<unknown>,
+  ): Promise<void> {
+    try {
+      await request();
+    } catch (error) {
+      await this.failSessionUpdate(
+        state,
+        step,
+        fields,
+        `${SESSION_UPDATE_STEP_DETAIL[step]}: ${errorMessage(error)}`,
+        error,
+      );
+    }
+    state.applied.push(...fields);
+  }
+
+  private async failSessionUpdate(
+    state: SessionUpdateState,
+    failedStep: SessionUpdateStep,
+    failedFields: SessionUpdateKind[],
+    detail: string,
+    cause: unknown,
+  ): Promise<never> {
+    const notAttempted = state.planned.filter(
+      (field) =>
+        !state.applied.includes(field) &&
+        !state.unchanged.includes(field) &&
+        !failedFields.includes(field),
+    );
+    const appliedText = listOrNone(state.applied);
+    const unchangedText = listOrNone(state.unchanged);
+    const failedText = listOrNone(failedFields);
+    const notAttemptedText = listOrNone(notAttempted);
+    const result = `${state.applied.length > 0 ? 'partial' : 'error'}: failed=${failedText}; applied=${appliedText}; unchanged=${unchangedText}; not_attempted=${notAttemptedText}; ${detail}`;
+    await this.log(
+      state.server.id,
+      state.sessionId,
+      'session_update',
+      state.allowlistDecision,
+      'error',
+      result,
+    );
+    throw new Error(
+      `Session ${state.sessionId} update failed at ${failedStep}; failed fields: ${failedText}; applied: ${appliedText}; unchanged: ${unchangedText}; not attempted: ${notAttemptedText}; no rollback was performed; retrying is safe because fields already at the requested value are skipped: ${detail}`,
+      { cause },
+    );
   }
 
   private validatePromptArguments(
@@ -457,6 +703,7 @@ export class PeerService {
           server.id,
           '__create__',
           gate.decision,
+          'warn',
           'denied',
           false,
         );
@@ -475,6 +722,7 @@ export class PeerService {
           server.id,
           '__create__',
           gate.decision,
+          'error',
           describeError(error),
           false,
         );
@@ -488,6 +736,7 @@ export class PeerService {
           server.id,
           '__create__',
           gate.decision,
+          'error',
           describeError(error),
           false,
         );
@@ -502,6 +751,7 @@ export class PeerService {
           server.id,
           targetSessionId,
           gate.decision,
+          'warn',
           'denied',
           false,
         );
@@ -524,6 +774,7 @@ export class PeerService {
         server.id,
         targetSessionId,
         gate.decision,
+        'error',
         result,
         created,
       );
@@ -549,6 +800,7 @@ export class PeerService {
           server.id,
           targetSessionId,
           gate.decision,
+          'info',
           'success',
           created,
         );
@@ -568,6 +820,7 @@ export class PeerService {
           server.id,
           targetSessionId,
           gate.decision,
+          'error',
           message,
           created,
         );
@@ -579,6 +832,7 @@ export class PeerService {
       server.id,
       targetSessionId,
       gate.decision,
+      'info',
       'success',
       created,
     );
@@ -610,6 +864,7 @@ export class PeerService {
     server: string,
     session: string,
     allowlistDecision: string,
+    level: LogLevel,
     result: string,
     created: boolean,
   ): Promise<void> {
@@ -618,6 +873,7 @@ export class PeerService {
       session,
       'session_prompt',
       allowlistDecision,
+      level,
       result,
       created,
     );
@@ -644,6 +900,7 @@ export class PeerService {
           sessionId,
           'session_interrupt',
           gate.decision,
+          'info',
           result,
         );
         return response;
@@ -654,6 +911,7 @@ export class PeerService {
           sessionId,
           'session_interrupt',
           gate.decision,
+          'error',
           result,
         );
         throw error;
@@ -664,6 +922,7 @@ export class PeerService {
       sessionId,
       'session_interrupt',
       gate.decision,
+      'warn',
       result,
     );
     throw new Error(`Write denied: ${gate.decision}`);
@@ -674,15 +933,10 @@ export class PeerService {
     session: string,
     tool: string,
     allowlistDecision: string,
+    level: LogLevel,
     result: string,
     created?: boolean,
   ): Promise<void> {
-    const level =
-      result === 'success'
-        ? 'info'
-        : result.startsWith('denied')
-          ? 'warn'
-          : 'error';
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level,
@@ -697,8 +951,24 @@ export class PeerService {
   }
 }
 
+function listOrNone(values: readonly string[]): string {
+  return values.length === 0 ? 'none' : values.join(', ');
+}
+
+// Equality ignores trailing separators only. The caller's original value is
+// still sent to the server; this never resolves symlinks, "..", or rewrites.
+function normalizeDirectoryForComparison(value: string): string {
+  if (value === '') return '';
+  const trimmed = value.replace(/\/+$/, '');
+  return trimmed === '' ? '/' : trimmed;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function describeError(error: unknown): string {
-  return `error: ${error instanceof Error ? error.message : String(error)}`;
+  return `error: ${errorMessage(error)}`;
 }
 
 function parseDelay(input: string): number {

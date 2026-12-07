@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import type { PeerService } from './service.js';
+import {
+  hasSessionUpdateFields,
+  SESSION_UPDATE_REQUIRED_MESSAGE,
+  type PeerService,
+} from './service.js';
 
 const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -20,6 +24,27 @@ const modelArg = z
     variant: z.string().optional().describe('Model variant.'),
   })
   .optional();
+
+const sessionUpdateArg = z
+  .object({
+    server: serverArg,
+    session_id: z.string().min(1).describe('Session id on that server.'),
+    directory: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('New working directory for the session.'),
+    title: z.string().min(1).optional().describe('New session title.'),
+    archived: z
+      .boolean()
+      .optional()
+      .describe('Archive the session with true or restore it with false.'),
+    model: modelArg.describe('New model for the session.'),
+  })
+  .refine((value) => hasSessionUpdateFields(value), {
+    message: SESSION_UPDATE_REQUIRED_MESSAGE,
+  })
+  .describe('Provide directory, title, archived, model, or a combination.');
 
 export function createMcpServer(service: PeerService): McpServer {
   const server = new McpServer({ name: 'opencode-peer-mcp', version });
@@ -373,6 +398,35 @@ export function createMcpServer(service: PeerService): McpServer {
             directory,
             title,
             agent,
+            model,
+          }),
+        );
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'session_update',
+    {
+      description:
+        'Move an existing session, change its title or archive state, and/or switch its model without sending a prompt. Requires at least one of directory, title, archived, or model. After the write gate, reads the session, compares each requested field, and writes only fields that differ; already-matching fields are returned as unchanged. Retry-safe: repeated calls and retries after partial failure skip fields already at the requested value. Uses the existing-session write gate; the create token does not apply.',
+      inputSchema: sessionUpdateArg,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async ({ server, session_id, directory, title, archived, model }) => {
+      try {
+        return jsonResult(
+          await service.updateSession(server, session_id, {
+            directory,
+            title,
+            archived,
             model,
           }),
         );
