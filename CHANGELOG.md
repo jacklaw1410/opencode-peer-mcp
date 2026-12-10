@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.4.0](https://github.com/jacklaw1410/opencode-peer-mcp/compare/v0.3.0...v0.4.0) (2026-12-10)
+
+### Features
+
+- **session_prompt:** add create-and-prompt ([#81](https://github.com/jacklaw1410/opencode-peer-mcp/issues/81)) ([9e2abf8](https://github.com/jacklaw1410/opencode-peer-mcp/commit/9e2abf8ffa486a89e95854b74bd10c37a199e03f)), references [#83](https://github.com/jacklaw1410/opencode-peer-mcp/issues/83)
+- **session_update:** add existing-session directory and model updates ([#84](https://github.com/jacklaw1410/opencode-peer-mcp/issues/84)) ([d069d1a](https://github.com/jacklaw1410/opencode-peer-mcp/commit/d069d1ad1d1740aec0b76c2a91da26a3095240e4))
+
+### Bug Fixes
+
+- place created sessions in the requested directory ([#77](https://github.com/jacklaw1410/opencode-peer-mcp/issues/77)) ([ba1a031](https://github.com/jacklaw1410/opencode-peer-mcp/commit/ba1a031d0802fb81c171062f13696a2c4c528ac9))
+
 ## [0.3.0](https://github.com/jacklaw1410/opencode-peer-mcp/compare/v0.2.0...v0.3.0) (2026-12-06)
 
 ### ⚠ BREAKING CHANGES
