@@ -30,13 +30,38 @@ Two OpenCode servers, each with its own session:
 
 ## Quickstart
 
-1. Install the CLI:
+1. OpenCode (V2): install the bridge as an OpenCode plugin.
+
+   ```bash
+   opencode plugin add opencode-peer-mcp
+   ```
+
+   This installs the package and registers the bundled MCP server as `opencode-peer` in your global OpenCode configuration. No separate MCP entry is needed — do not add one as well. Settings that were environment variables can be passed as plugin options:
+
+   ```jsonc
+   {
+     "plugins": [
+       {
+         "package": "opencode-peer-mcp",
+         "options": {
+           "configPath": "/home/you/.config/opencode-peer-mcp/servers.yaml",
+           "writeEnabled": false,
+           "auditLog": "/home/you/.opencode-peer-mcp/audit.log",
+         },
+       },
+     ],
+   }
+   ```
+
+   To remove it again: `opencode plugin remove opencode-peer-mcp`.
+
+2. Other MCP clients, or manual OpenCode setup: install the CLI and register it as a local MCP server.
 
    ```bash
    npm install -g opencode-peer-mcp
    ```
 
-2. Add the bridge to your MCP client. For OpenCode, edit `~/.config/opencode/opencode.json`:
+   For OpenCode, edit `~/.config/opencode/opencode.json`:
 
    ```json
    {

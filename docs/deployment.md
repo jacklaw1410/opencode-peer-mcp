@@ -13,7 +13,16 @@ The built entry point is `dist/index.js`. It communicates over stdio, so it must
 
 Start OpenCode normally. Its background service registers itself under `$XDG_STATE_HOME/opencode/service.json`, or `~/.local/state/opencode/service.json` when `XDG_STATE_HOME` is unset.
 
-Add the bridge to your MCP client configuration. For OpenCode, edit `~/.config/opencode/opencode.json`:
+For OpenCode V2, install the bridge as a plugin instead of editing MCP configuration:
+
+```bash
+opencode plugin add opencode-peer-mcp
+opencode plugin list
+```
+
+The plugin registers an MCP server named `opencode-peer` that runs the bundled `dist/index.js`, so manual MCP entries for the bridge should be removed to avoid connecting twice. Plugin options map to the environment variables documented in [Configuration](configuration.md#environment-variables): `configPath` → `OPENCODE_PEER_MCP_CONFIG`, `writeEnabled` → `OPENCODE_PEER_MCP_WRITE_ENABLED`, and `auditLog` → `OPENCODE_PEER_MCP_AUDIT_LOG`. Remove the plugin with `opencode plugin remove opencode-peer-mcp`.
+
+For other MCP clients, add the bridge to your MCP client configuration. For OpenCode, edit `~/.config/opencode/opencode.json`:
 
 ```json
 {

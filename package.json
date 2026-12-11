@@ -17,14 +17,29 @@
     "agent-orchestration",
     "remote-agents",
     "opencode",
-    "opencode-ai"
+    "opencode-ai",
+    "opencode-plugin"
   ],
   "homepage": "https://github.com/jacklaw1410/opencode-peer-mcp#readme",
   "bugs": {
     "url": "https://github.com/jacklaw1410/opencode-peer-mcp/issues"
   },
   "type": "module",
-  "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/plugin.d.ts",
+      "import": "./dist/plugin.js"
+    },
+    "./server": {
+      "types": "./dist/plugin.d.ts",
+      "import": "./dist/plugin.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "import": "./dist/plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist"
   ],
@@ -57,6 +72,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@opencode/plugin": "^2.5.1",
     "yaml": "^2.6.0",
     "zod": "^4.6.7"
   },

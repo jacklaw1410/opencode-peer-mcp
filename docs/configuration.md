@@ -73,6 +73,14 @@ Server-addressed tools accept an optional `server` argument:
 | `OPENCODE_PEER_MCP_WRITE_ENABLED` | Set to the exact lowercase string `true` to enable writes.    |
 | `OPENCODE_PEER_MCP_AUDIT_LOG`     | Audit log path; defaults to `~/.opencode-peer-mcp/audit.log`. |
 
+Installed as an OpenCode plugin (`opencode plugin add opencode-peer-mcp`), the same settings can be passed as plugin options, which the plugin forwards to the MCP server as these environment variables:
+
+| Plugin option  | Environment variable              |
+| -------------- | --------------------------------- |
+| `configPath`   | `OPENCODE_PEER_MCP_CONFIG`        |
+| `writeEnabled` | `OPENCODE_PEER_MCP_WRITE_ENABLED` |
+| `auditLog`     | `OPENCODE_PEER_MCP_AUDIT_LOG`     |
+
 ## Write access
 
 To allow writes:
