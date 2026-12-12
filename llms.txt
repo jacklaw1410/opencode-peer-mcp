@@ -2,7 +2,7 @@
 
 > MCP server that lets one OpenCode agent read, search, compare, and prompt other OpenCode sessions. Same-machine use works with no config: the local server is discovered from OpenCode's service registration. Cross-machine use adds servers in a YAML config. Read tools are always safe; write tools sit behind an opt-in gate.
 
-Install: `npm install -g opencode-peer-mcp`, then register it as a local stdio MCP server. No `servers.yaml` is needed for same-machine use.
+Install in OpenCode: `opencode mcp add opencode-peer -- npx -y opencode-peer-mcp`. For other MCP clients: `npm install -g opencode-peer-mcp`, then register it as a local stdio MCP server. No `servers.yaml` is needed for same-machine use.
 
 ## Docs
 
