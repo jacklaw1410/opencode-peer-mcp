@@ -13,14 +13,22 @@ The built entry point is `dist/index.js`. It communicates over stdio, so it must
 
 Start OpenCode normally. Its background service registers itself under `$XDG_STATE_HOME/opencode/service.json`, or `~/.local/state/opencode/service.json` when `XDG_STATE_HOME` is unset.
 
-Add the bridge to your MCP client configuration. For OpenCode, edit `~/.config/opencode/opencode.json`:
+For OpenCode, register the bridge with `opencode mcp add`:
+
+```bash
+opencode mcp add opencode-peer -- npx -y opencode-peer-mcp
+```
+
+For other MCP clients, or to run a local build, register the bridge manually. For OpenCode, add this entry under `mcp.servers` in `opencode.json`:
 
 ```json
 {
   "mcp": {
-    "opencode-peer": {
-      "type": "local",
-      "command": ["node", "/path/to/opencode-peer-mcp/dist/index.js"]
+    "servers": {
+      "opencode-peer": {
+        "type": "local",
+        "command": ["node", "/path/to/opencode-peer-mcp/dist/index.js"]
+      }
     }
   }
 }
@@ -37,12 +45,14 @@ Add a config file only when you need servers on other machines:
 ```json
 {
   "mcp": {
-    "opencode-peer": {
-      "type": "local",
-      "command": ["node", "/path/to/opencode-peer-mcp/dist/index.js"],
-      "environment": {
-        "OPENCODE_PEER_MCP_CONFIG": "/home/jack/.config/opencode-peer-mcp/servers.yaml",
-        "OPENCODE_PEER_MCP_WRITE_ENABLED": "false"
+    "servers": {
+      "opencode-peer": {
+        "type": "local",
+        "command": ["node", "/path/to/opencode-peer-mcp/dist/index.js"],
+        "environment": {
+          "OPENCODE_PEER_MCP_CONFIG": "/home/jack/.config/opencode-peer-mcp/servers.yaml",
+          "OPENCODE_PEER_MCP_WRITE_ENABLED": "false"
+        }
       }
     }
   }

@@ -30,20 +30,28 @@ Two OpenCode servers, each with its own session:
 
 ## Quickstart
 
-1. Install the CLI:
+1. OpenCode: register the bridge as a local MCP server in the project configuration.
+
+   ```bash
+   opencode mcp add opencode-peer -- npx -y opencode-peer-mcp
+   ```
+
+2. Other MCP clients, or manual OpenCode setup: install the CLI and register it as a local MCP server.
 
    ```bash
    npm install -g opencode-peer-mcp
    ```
 
-2. Add the bridge to your MCP client. For OpenCode, edit `~/.config/opencode/opencode.json`:
+   For OpenCode, add this entry under `mcp.servers` in `opencode.json`:
 
    ```json
    {
      "mcp": {
-       "opencode-peer": {
-         "type": "local",
-         "command": ["opencode-peer-mcp"]
+       "servers": {
+         "opencode-peer": {
+           "type": "local",
+           "command": ["opencode-peer-mcp"]
+         }
        }
      }
    }
