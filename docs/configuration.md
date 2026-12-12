@@ -73,7 +73,7 @@ Server-addressed tools accept an optional `server` argument:
 | `OPENCODE_PEER_MCP_WRITE_ENABLED` | Set to the exact lowercase string `true` to enable writes.    |
 | `OPENCODE_PEER_MCP_AUDIT_LOG`     | Audit log path; defaults to `~/.opencode-peer-mcp/audit.log`. |
 
-In OpenCode, these variables are set through the `opencode-peer` entry under `mcp.servers` in `opencode.json` — either with `--env` flags when running `opencode mcp add`, or directly in the entry's `environment` object. Values support `{env:NAME}` substitution from the launching environment, so secrets named by `password_env` can be passed through without being written to the file. See [Customized OpenCode configuration](deployment.md#customized-opencode-configuration).
+In OpenCode, these variables are set through the `opencode-peer` entry under `mcp.servers` in `opencode.json` — either with `--env` flags when running `opencode mcp add`, or directly in the entry's `environment` object. Values support `{env:NAME}` substitution from the launching environment, so secrets named by `password_env` can be passed through without being written to the file.
 
 Do not confuse this with OpenCode's own MCP `timeout` setting on the same entry: that bounds the MCP transport (startup, catalog, execution), while `timeout_ms` in `servers.yaml` bounds each HTTP request the bridge makes to an OpenCode server. They are independent.
 

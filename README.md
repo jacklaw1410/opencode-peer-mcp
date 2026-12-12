@@ -36,8 +36,6 @@ Two OpenCode servers, each with its own session:
    opencode mcp add opencode-peer -- npx -y opencode-peer-mcp
    ```
 
-   This writes an `opencode-peer` entry under `mcp.servers` in the project `opencode.json`. No separate install is needed; `npx` fetches the published package. The registration applies to this project. Customize it by editing that entry — see [Customized OpenCode configuration](https://github.com/jacklaw1410/opencode-peer-mcp/blob/main/docs/deployment.md#customized-opencode-configuration).
-
 2. Other MCP clients, or manual OpenCode setup: install the CLI and register it as a local MCP server.
 
    ```bash
