@@ -42,7 +42,7 @@ describe('discoverLocalServer', () => {
       registrationPath,
       JSON.stringify({
         id: 'service-1',
-        version: '2.4.2',
+        version: '2.6.6',
         url: 'http://127.0.0.1:4999',
         pid: 1234,
         password: 'registered-secret',
