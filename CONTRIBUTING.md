@@ -4,7 +4,7 @@ Thanks for considering a contribution to `opencode-peer-mcp`.
 
 ## Development setup
 
-- Use the Bun canary build (`bun upgrade --canary`).
+- Use Bun 1.5.0 or newer.
 - Install dependencies: `bun install`
 - Run unit tests: `bun run test`
 - Run integration tests: `bun run test:integration` (requires `opencode` on `PATH`)

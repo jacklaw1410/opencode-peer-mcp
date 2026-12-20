@@ -144,14 +144,14 @@ Denied and allowed writes go to `~/.opencode-peer-mcp/audit.log`. Override the p
 
 ## Development
 
-Use the Bun canary build. `bun lint` exists only in canary builds: `bun upgrade --canary`.
+Use Bun 1.5.0 or newer.
 
 - `bun install`: installs dependencies and points Git at the committed `.githooks/` directory.
 - `bun run test`: unit tests.
 - `bun run test:integration`: starts fixture OpenCode servers. Requires `opencode` on `PATH`.
 - `bun run typecheck`, `bun run lint`, `bun run format:check`: static checks.
 
-The pre-commit hook runs `bun fmt --staged`, `bun lint --staged --fix`, `bun check`, and `bun check -p tsconfig.tests.json`. Run the commit with the canary `bun` first on `PATH`.
+The pre-commit hook runs `bun fmt --staged`, `bun lint --staged --fix`, `bun check`, and `bun check -p tsconfig.tests.json`. Run the commit with Bun 1.5.0 or newer first on `PATH`.
 
 ## Contributing
 

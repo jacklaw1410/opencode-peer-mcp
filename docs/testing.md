@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Bun canary build (`bun upgrade --canary`).
+- Bun 1.5.0 or newer.
 - `opencode` on `PATH` for integration tests and evals.
 
 ## Commands
@@ -30,4 +30,4 @@ Fixtures use ports `49421`, `49422`, `49423`, and `49424`. The fixture root defa
 
 ## Pre-commit hook
 
-The hook runs `bun fmt --staged`, `bun lint --staged --fix`, `bun check`, and `bun check -p tsconfig.tests.json`. Run commits with the canary `bun` first on `PATH`.
+The hook runs `bun fmt --staged`, `bun lint --staged --fix`, `bun check`, and `bun check -p tsconfig.tests.json`. Run commits with Bun 1.5.0 or newer first on `PATH`.

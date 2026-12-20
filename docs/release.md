@@ -38,7 +38,7 @@ Commit messages drive the recommended version: `fix:` → `PATCH`, `feat:` → `
 Pushing a `v*` tag starts `.github/workflows/release.yml`:
 
 1. **Validate** the tag format, `package.json` version match, annotated tag, and that the tag commit is on `main`.
-2. **Verify** with Bun canary and OpenCode 2.4.2: install, typecheck, lint, format check, unit tests, build, and integration tests.
+2. **Verify** with Bun 1.5.0 and OpenCode 2.4.2: install, typecheck, lint, format check, unit tests, build, and integration tests.
 3. **Publish** `dist/` to npm with trusted publishing. Skips the publish when npm already serves the same version.
 4. **Create** a GitHub Release using the matching `CHANGELOG.md` section and upload `dist/` assets. Reuses an existing release for the tag.
 5. **Publish** `server.json` to the MCP Registry through the reusable `mcp-registry` workflow.
