@@ -18,7 +18,7 @@ jobs:
       - run: bun --revision
       - name: Install OpenCode
         run: |
-          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.4.2
+          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.6
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
