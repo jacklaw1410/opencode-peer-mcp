@@ -3,6 +3,7 @@
   "name": "io.github.jacklaw1410/opencode-peer-mcp",
   "title": "OpenCode Peer",
   "description": "MCP server bridging OpenCode sessions on this machine and across machines",
+  "websiteUrl": "https://github.com/jacklaw1410/opencode-peer-mcp#readme",
   "version": "0.4.0",
   "repository": {
     "url": "https://github.com/jacklaw1410/opencode-peer-mcp",
