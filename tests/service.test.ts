@@ -119,6 +119,18 @@ describe('PeerService', () => {
         service.getSessionStatus('local', 'session-1'),
       ).resolves.toMatchObject({ status: 'busy' });
     });
+
+    it('returns idle when busy equals idle or timing is absent', async () => {
+      for (const time of [{ busy: 5, idle: 5 }, undefined]) {
+        const http = {
+          request: mock(async () => ({ data: { time } })),
+        };
+        const service = new PeerService({ servers, http: http as never });
+        await expect(
+          service.getSessionStatus('local', 'session-1'),
+        ).resolves.toMatchObject({ status: 'idle' });
+      }
+    });
   });
 
   describe('getSessionMessages', () => {

@@ -86,6 +86,23 @@ describe('createMcpServer', () => {
       expect.arrayContaining(['directory', 'title', 'archived', 'model']),
     );
 
+    for (const name of ['session_status', 'session_interrupt']) {
+      const tool = tools.tools.find((item) => item.name === name);
+      expect(tool?.description).toContain(
+        'Omit the server argument when exactly one server is available.',
+      );
+    }
+    const statusTool = tools.tools.find(
+      (tool) => tool.name === 'session_status',
+    );
+    expect(statusTool?.description).toContain('time.busy > time.idle');
+    expect(statusTool?.description).toContain('otherwise idle');
+    const interruptTool = tools.tools.find(
+      (tool) => tool.name === 'session_interrupt',
+    );
+    expect(interruptTool?.description).toContain('Write denied:');
+    expect(interruptTool?.description).toContain('null');
+
     const result = await client.callTool({
       name: 'servers_list',
       arguments: {},
@@ -93,6 +110,25 @@ describe('createMcpServer', () => {
     expect(result.content).toEqual([
       { type: 'text', text: JSON.stringify(service.listServers(), null, 2) },
     ]);
+
+    await client.close();
+    await server.close();
+  });
+});
+
+describe('empty action response', () => {
+  it('serializes an undefined service response as JSON null', async () => {
+    const { client, server } = await connect({
+      interruptSession: mock(async () => undefined),
+    });
+
+    const result = await client.callTool({
+      name: 'session_interrupt',
+      arguments: { server: 'local', session_id: 'session-1' },
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(result.content).toEqual([{ type: 'text', text: 'null' }]);
 
     await client.close();
     await server.close();
