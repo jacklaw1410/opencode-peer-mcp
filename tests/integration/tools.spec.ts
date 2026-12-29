@@ -508,13 +508,13 @@ test('session_update requires an update and uses the existing-session gate', asy
     /Write denied: session not allowlisted/,
   );
 
-  const createToken = await callTool(client, 'session_update', {
-    server: 'alpha',
+  const literalSession = await callTool(client, 'session_update', {
+    server: 'beta',
     session_id: 'create',
     model: { providerID: 'fixture', id: 'fixture-model' },
   });
-  expect(createToken.isError).toBe(true);
-  expect(toolText(createToken)).toMatch(
+  expect(literalSession.isError).toBe(true);
+  expect(toolText(literalSession)).toMatch(
     /Write denied: session not allowlisted/,
   );
 });

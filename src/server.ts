@@ -376,7 +376,7 @@ export function createMcpServer(service: PeerService): McpServer {
     'session_update',
     {
       description:
-        'Move an existing session, change its title or archive state, and/or switch its model without sending a prompt. Requires at least one of directory, title, archived, or model. After the write gate, reads the session, compares each requested field, and writes only fields that differ; already-matching fields are returned as unchanged. Retry-safe: repeated calls and retries after partial failure skip fields already at the requested value. Uses the existing-session write gate; the create token does not apply.',
+        'Move an existing session, change its title or archive state, and/or switch its model without sending a prompt. Requires at least one of directory, title, archived, or model. After the write gate, reads the session, compares each requested field, and writes only fields that differ; already-matching fields are returned as unchanged. Retry-safe: repeated calls and retries after partial failure skip fields already at the requested value. Requires write access and an allowlisted session id or "*".',
       inputSchema: sessionUpdateArg,
       annotations: {
         readOnlyHint: false,
@@ -406,7 +406,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'session_interrupt',
-    'Stop the current running prompt or generation for a session on one server. Use this to cancel slow or unwanted work; use session_update to archive, move, rename, or change a session model. Requires write access and an allowlisted session id, "*", or the create token; create authorizes interrupts. Denied calls fail with "Write denied: <reason>". Allowed and denied write attempts are audited. Returns the server action response as JSON, or null when the server sends an empty body. It stops in-flight work without deleting the session. Omit the server argument when exactly one server is available.',
+    'Stop the current running prompt or generation for a session on one server. Use this to cancel slow or unwanted work; use session_update to archive, move, rename, or change a session model. Requires write access and an allowlisted session id or "*". Denied calls fail with "Write denied: <reason>". Allowed and denied write attempts are audited. Returns the server action response as JSON, or null when the server sends an empty body. It stops in-flight work without deleting the session. Omit the server argument when exactly one server is available.',
     {
       server: serverArg,
       session_id: z

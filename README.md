@@ -71,11 +71,11 @@ The basic workflow is create-and-prompt: call `session_prompt` without `session_
 
 To prompt an existing session, pass its `session_id`. `session_id` and `directory` are mutually exclusive, and creation settings cannot be combined with `session_id`.
 
-Creating needs global write enablement plus the `create` allowlist token (or `*`). That create decision also authorizes the first prompt. The `create` token never authorizes other writes to an existing session, but it does authorize `session_interrupt`. Every result includes `session_id` and `created`.
+Creating needs global write enablement plus `*` in the allowlist. The same decision also authorizes the first prompt. Every result includes `session_id` and `created`.
 
 ## Update workflows
 
-Update an existing session with `session_update` when you need to change its working directory, title, archive state, or model without sending a prompt. Pass at least one of `directory`, `title`, `archived`, or `model`. `archived: true` archives the session and `archived: false` restores it. Title and archive changes go in one session PATCH when both are supplied. It uses the existing-session write gate, so the `create` token never authorizes an update.
+Update an existing session with `session_update` when you need to change its working directory, title, archive state, or model without sending a prompt. Pass at least one of `directory`, `title`, `archived`, or `model`. `archived: true` archives the session and `archived: false` restores it. Title and archive changes go in one session PATCH when both are supplied. It uses the existing-session write gate, so the session id or `*` must be allowlisted.
 
 After the gate, the tool reads the session with `GET /api/session/{sessionID}` and compares each requested field with the current state. Directory equality ignores trailing separators only, preserving the root `/`; the caller's original value is still sent, so server path rewriting can still force a repeat write. Already-matching fields are skipped, so only differing fields are written. Pending writes keep the fixed order directory, title/archive PATCH, then model. Success returns `session_id`, `updated` in applied order, and `unchanged` in canonical directory, title, archived, model field order. A repeated identical call returns `updated: []`. If the read fails, no write is attempted and the error says retrying is safe.
 
@@ -120,9 +120,8 @@ Writes are disabled by default. To enable them:
 
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
 2. Configure the allowlist:
-   - Add `create` (or `*`) to allow new sessions created through `session_prompt` and `session_interrupt` on any session. The create token covers that new session and its first prompt.
-   - Add a session id (or `*`) to allow writes to an existing session.
-   - `create` never authorizes other writes to an existing session (prompting, updating, scheduling), even one whose id is `create`.
+   - Add `*` to allow all write activities: creating sessions, prompting, updating, interrupting, and scheduling.
+   - Add a session id to allow writes only to that session.
 
 The implicit `local` server allows all sessions. Configured servers use their own allowlists. No tool argument can bypass an allowlist; only server configuration grants write access.
 

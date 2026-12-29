@@ -40,7 +40,7 @@ Fix: check `servers_list` and pass an exact id. A config file disables local dis
 
 Symptom: `Write denied: writes disabled` or `Write denied: session not allowlisted`.
 
-Fix: set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string). Configured servers need the session id or `*` in their allowlist for existing sessions. `session_prompt` without `session_id` needs `create` or `*` to create a new session. `session_interrupt` also accepts `create` or `*`. A `create` token does not authorize other existing-session writes (prompting, updating, scheduling), even when the session id is `create`. The implicit `local` server allows all sessions. No tool argument can bypass the allowlist. Denials are recorded in the audit log.
+Fix: set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string). Configured servers need `*` for all write activities, including creating sessions, or a session id for writes to that session. If you used the old `create` token, replace it with `*`. The implicit `local` server allows all sessions. No tool argument can bypass the allowlist. Denials are recorded in the audit log.
 
 ## Scheduled prompt did not fire
 
