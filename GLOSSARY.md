@@ -22,7 +22,7 @@ A write that sends a prompt to a session. Without `session_id`, it creates one n
 
 ## Create token
 
-The allowlist entry `create` (or `*`) that permits `session_prompt` to spawn one new session and drive its first prompt. The same decision authorizes that prompt. It never authorizes an existing session, even one whose id is `create`.
+The allowlist entry `create` (or `*`) that permits `session_prompt` to spawn one new session and drive its first prompt, and permits `session_interrupt` on any session. The same create decision authorizes that first prompt. It never authorizes other writes to an existing session (prompting, updating, scheduling), even one whose id is `create`.
 
 ## Session update
 

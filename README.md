@@ -71,7 +71,7 @@ The basic workflow is create-and-prompt: call `session_prompt` without `session_
 
 To prompt an existing session, pass its `session_id`. `session_id` and `directory` are mutually exclusive, and creation settings cannot be combined with `session_id`.
 
-Creating needs global write enablement plus the `create` allowlist token (or `*`). That create decision also authorizes the first prompt. The `create` token never authorizes an existing session. Every result includes `session_id` and `created`.
+Creating needs global write enablement plus the `create` allowlist token (or `*`). That create decision also authorizes the first prompt. The `create` token never authorizes other writes to an existing session, but it does authorize `session_interrupt`. Every result includes `session_id` and `created`.
 
 ## Update workflows
 
@@ -120,9 +120,9 @@ Writes are disabled by default. To enable them:
 
 1. Set `OPENCODE_PEER_MCP_WRITE_ENABLED=true` (exact lowercase string).
 2. Configure the allowlist:
-   - Add `create` (or `*`) to allow new sessions created through `session_prompt`. The create token covers that new session and its first prompt.
+   - Add `create` (or `*`) to allow new sessions created through `session_prompt` and `session_interrupt` on any session. The create token covers that new session and its first prompt.
    - Add a session id (or `*`) to allow writes to an existing session.
-   - `create` never authorizes an existing session, even one whose id is `create`.
+   - `create` never authorizes other writes to an existing session (prompting, updating, scheduling), even one whose id is `create`.
 
 The implicit `local` server allows all sessions. Configured servers use their own allowlists. No tool argument can bypass an allowlist; only server configuration grants write access.
 

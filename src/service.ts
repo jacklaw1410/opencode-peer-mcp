@@ -187,14 +187,18 @@ export class PeerService {
   private writeGate(
     server: ResolvedServer,
     allowlistEntry: string,
-    kind: 'create' | 'session' = 'session',
+    kind: 'create' | 'session' | 'interrupt' = 'session',
   ): PermissionResult {
+    const wildcard = server.allowlist.includes('*');
+    const createToken = server.allowlist.includes('create');
     const allowlisted =
       kind === 'create'
-        ? server.allowlist.includes('*') || server.allowlist.includes('create')
-        : server.allowlist.includes('*') ||
-          (allowlistEntry !== 'create' &&
-            server.allowlist.includes(allowlistEntry));
+        ? wildcard || createToken
+        : kind === 'interrupt'
+          ? wildcard || createToken || server.allowlist.includes(allowlistEntry)
+          : wildcard ||
+            (allowlistEntry !== 'create' &&
+              server.allowlist.includes(allowlistEntry));
     return evaluatePermission({
       globalEnabled: this.writable,
       allowlisted,
@@ -841,7 +845,7 @@ export class PeerService {
     sessionId: string,
   ): Promise<ActionResponse> {
     const server = this.resolveServer(serverId);
-    const gate = this.writeGate(server, sessionId);
+    const gate = this.writeGate(server, sessionId, 'interrupt');
     let result = 'denied';
     if (gate.allowed) {
       try {

@@ -858,6 +858,24 @@ describe('PeerService', () => {
       expect(logger.log).toHaveBeenCalled();
     });
 
+    it('allows interrupt through the create token', async () => {
+      const server: ResolvedServer = { ...servers[0]!, allowlist: ['create'] };
+      const http = { request: mock(async () => ({ ok: true })) };
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+
+      await service.interruptSession('local', 'session-1');
+
+      expect(http.request).toHaveBeenCalledWith(
+        server,
+        '/api/session/session-1/interrupt',
+        { method: 'POST' },
+      );
+    });
+
     it('denies interrupt for a non-allowlisted session', async () => {
       const http = { request: mock() };
       const service = new PeerService({

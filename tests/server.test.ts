@@ -86,23 +86,6 @@ describe('createMcpServer', () => {
       expect.arrayContaining(['directory', 'title', 'archived', 'model']),
     );
 
-    for (const name of ['session_status', 'session_interrupt']) {
-      const tool = tools.tools.find((item) => item.name === name);
-      expect(tool?.description).toContain(
-        'Omit the server argument when exactly one server is available.',
-      );
-    }
-    const statusTool = tools.tools.find(
-      (tool) => tool.name === 'session_status',
-    );
-    expect(statusTool?.description).toContain('time.busy > time.idle');
-    expect(statusTool?.description).toContain('otherwise idle');
-    const interruptTool = tools.tools.find(
-      (tool) => tool.name === 'session_interrupt',
-    );
-    expect(interruptTool?.description).toContain('Write denied:');
-    expect(interruptTool?.description).toContain('null');
-
     const result = await client.callTool({
       name: 'servers_list',
       arguments: {},

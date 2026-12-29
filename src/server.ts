@@ -406,7 +406,7 @@ export function createMcpServer(service: PeerService): McpServer {
 
   server.tool(
     'session_interrupt',
-    'Stop the current running prompt or generation for a session on one server. Use this to cancel slow or unwanted work; use session_update to archive, move, rename, or change a session model. Requires write access and an allowlisted session id; the create token does not authorize interrupts. Denied calls fail with "Write denied: <reason>". Allowed and denied write attempts are audited. Returns the server action response as JSON, or null when the server sends an empty body. It stops in-flight work without deleting the session. Omit the server argument when exactly one server is available.',
+    'Stop the current running prompt or generation for a session on one server. Use this to cancel slow or unwanted work; use session_update to archive, move, rename, or change a session model. Requires write access and an allowlisted session id, "*", or the create token; create authorizes interrupts. Denied calls fail with "Write denied: <reason>". Allowed and denied write attempts are audited. Returns the server action response as JSON, or null when the server sends an empty body. It stops in-flight work without deleting the session. Omit the server argument when exactly one server is available.',
     {
       server: serverArg,
       session_id: z
