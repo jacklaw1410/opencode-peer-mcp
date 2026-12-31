@@ -20,13 +20,13 @@ An OpenCode session. Addressed externally as `server_id/session_id`. OpenCode se
 
 A write that sends a prompt to a session. Without `session_id`, it creates one new peer session and sends the first prompt to it. The create path accepts `directory`, `title`, `agent`, and `model`; omitting `directory` uses the recipient server's default. Every result includes `session_id` and `created`. It is the only way to create a session.
 
-## Create token
+## Write wildcard
 
-The allowlist entry `create` (or `*`) that permits `session_prompt` to spawn one new session and drive its first prompt. The same decision authorizes that prompt. It never authorizes an existing session, even one whose id is `create`.
+The allowlist entry `*` that permits all write activities: `session_prompt` creation and existing-session prompts, `session_update`, `session_interrupt`, and `session_schedule`. Creation has no target session, so it requires `*`. Configured servers name individual session ids to allow writes only to those sessions.
 
 ## Session update
 
-A write that moves an existing session to another directory, changes its title or archive state, and/or switches its model without sending a prompt. Requires at least one of those changes. Uses the existing-session write gate, so `create` never authorizes it. After the gate it reads the session, writes only fields that differ, and reports `updated` and `unchanged`. Directory equality ignores trailing separators only; archived matching requires a numeric `time.archived`. Updates are non-atomic: the call stops at the first failure with no rollback. Retrying re-reads state and skips fields already at target, so it is safe from duplicate effects. There is no compare-and-swap; concurrent writers are last-write-wins.
+A write that moves an existing session to another directory, changes its title or archive state, and/or switches its model without sending a prompt. Requires at least one of those changes. Uses the existing-session write gate, so the session id or `*` must be allowlisted. After the gate it reads the session, writes only fields that differ, and reports `updated` and `unchanged`. Directory equality ignores trailing separators only; archived matching requires a numeric `time.archived`. Updates are non-atomic: the call stops at the first failure with no rollback. Retrying re-reads state and skips fields already at target, so it is safe from duplicate effects. There is no compare-and-swap; concurrent writers are last-write-wins.
 
 ## Peer bridge
 
@@ -38,7 +38,7 @@ The optional user-supplied registry of servers. When present, it disables discov
 
 ## Write gate
 
-The condition that must hold before any write operation executes: global write enablement plus a per-session allowlist entry, `*` or `create` where applicable. No tool argument can satisfy it.
+The condition that must hold before any write operation executes: global write enablement plus `*` or a per-session allowlist entry. Creation requires `*`. No tool argument can satisfy it.
 
 ## Allowlisted session
 

@@ -119,6 +119,18 @@ describe('PeerService', () => {
         service.getSessionStatus('local', 'session-1'),
       ).resolves.toMatchObject({ status: 'busy' });
     });
+
+    it('returns idle when busy equals idle or timing is absent', async () => {
+      for (const time of [{ busy: 5, idle: 5 }, undefined]) {
+        const http = {
+          request: mock(async () => ({ data: { time } })),
+        };
+        const service = new PeerService({ servers, http: http as never });
+        await expect(
+          service.getSessionStatus('local', 'session-1'),
+        ).resolves.toMatchObject({ status: 'idle' });
+      }
+    });
   });
 
   describe('getSessionMessages', () => {
@@ -356,7 +368,7 @@ describe('PeerService', () => {
   });
 
   describe('promptSession create-and-prompt', () => {
-    function createServer(allowlist: string[] = ['create']): ResolvedServer {
+    function createServer(allowlist: string[] = ['*']): ResolvedServer {
       return { ...servers[0], allowlist };
     }
 
@@ -492,8 +504,8 @@ describe('PeerService', () => {
       expect(http.request).not.toHaveBeenCalled();
     });
 
-    it('allows create when the allowlist has the create token', async () => {
-      const server = createServer(['create']);
+    it('allows create when the allowlist has the wildcard', async () => {
+      const server = createServer(['*']);
       const http = httpFor();
       const service = new PeerService({
         servers: [server],
@@ -506,7 +518,7 @@ describe('PeerService', () => {
       expect(http.request).toHaveBeenCalledTimes(2);
     });
 
-    it('denies create when the allowlist lacks the create token', async () => {
+    it('denies create when the allowlist lacks the wildcard', async () => {
       const http = { request: mock() };
       const logger = { log: mock(async () => undefined) };
       const service = new PeerService({
@@ -529,7 +541,7 @@ describe('PeerService', () => {
       );
     });
 
-    it('does not treat the create token as authorization for an existing session', async () => {
+    it('does not treat a literal session id as authorization for creation', async () => {
       const http = { request: mock() };
       const service = new PeerService({
         servers: [createServer(['create'])],
@@ -543,21 +555,20 @@ describe('PeerService', () => {
       expect(http.request).not.toHaveBeenCalled();
     });
 
-    it('does not let the create token authorize an existing session id "create"', async () => {
-      const http = { request: mock() };
+    it('allows an existing session whose id is "create" when allowlisted', async () => {
+      const http = httpFor();
       const service = new PeerService({
         servers: [createServer(['create'])],
         http: http as never,
         writable: true,
       });
 
-      await expect(
-        service.promptSession('local', 'create', 'hello'),
-      ).rejects.toThrow(/Write denied: session not allowlisted/);
-      expect(http.request).not.toHaveBeenCalled();
+      const result = await service.promptSession('local', 'create', 'hello');
+
+      expect(result).toMatchObject({ session_id: 'create', created: false });
     });
 
-    it('allows the existing session id "create" only through the wildcard', async () => {
+    it('allows a session whose id is "create" through the wildcard', async () => {
       const http = httpFor();
       const service = new PeerService({
         servers: [createServer(['*'])],
@@ -609,7 +620,7 @@ describe('PeerService', () => {
     it('returns created session fields after wait_for', async () => {
       const http = httpFor();
       const service = new PeerService({
-        servers: [createServer(['create'])],
+        servers: [createServer(['*'])],
         http: http as never,
         writable: true,
       });
@@ -663,7 +674,7 @@ describe('PeerService', () => {
     it('logs one created session_prompt entry and no __create__ entry on success', async () => {
       const logger = { log: mock(async () => undefined) };
       const service = new PeerService({
-        servers: [createServer(['create'])],
+        servers: [createServer(['*'])],
         http: httpFor() as never,
         writable: true,
         logger: logger as never,
@@ -685,7 +696,7 @@ describe('PeerService', () => {
     it('logs __create__ with created:false when creation fails', async () => {
       const logger = { log: mock(async () => undefined) };
       const service = new PeerService({
-        servers: [createServer(['create'])],
+        servers: [createServer(['*'])],
         http: httpFor({ createFails: true }) as never,
         writable: true,
         logger: logger as never,
@@ -709,7 +720,7 @@ describe('PeerService', () => {
     it('includes the created session id when the prompt fails', async () => {
       const logger = { log: mock(async () => undefined) };
       const service = new PeerService({
-        servers: [createServer(['create'])],
+        servers: [createServer(['*'])],
         http: httpFor({ promptFails: true }) as never,
         writable: true,
         logger: logger as never,
@@ -741,7 +752,7 @@ describe('PeerService', () => {
       });
       const logger = { log: mock(async () => undefined) };
       const service = new PeerService({
-        servers: [createServer(['create'])],
+        servers: [createServer(['*'])],
         http: { request } as never,
         writable: true,
         logger: logger as never,
@@ -773,7 +784,7 @@ describe('PeerService', () => {
       };
       const logger = { log: mock(async () => undefined) };
       const service = new PeerService({
-        servers: [createServer(['create'])],
+        servers: [createServer(['*'])],
         http: http as never,
         writable: true,
         logger: logger as never,
@@ -798,7 +809,7 @@ describe('PeerService', () => {
       const http = { request: mock() };
       const logger = { log: mock(async () => undefined) };
       const service = new PeerService({
-        servers: [createServer(['create'])],
+        servers: [createServer(['*'])],
         http: http as never,
         writable: false,
         logger: logger as never,
@@ -844,6 +855,24 @@ describe('PeerService', () => {
       await service.interruptSession('local', 'session-1');
       expect(http.request).toHaveBeenCalled();
       expect(logger.log).toHaveBeenCalled();
+    });
+
+    it('allows interrupt through the wildcard', async () => {
+      const server: ResolvedServer = { ...servers[0]!, allowlist: ['*'] };
+      const http = { request: mock(async () => ({ ok: true })) };
+      const service = new PeerService({
+        servers: [server],
+        http: http as never,
+        writable: true,
+      });
+
+      await service.interruptSession('local', 'session-1');
+
+      expect(http.request).toHaveBeenCalledWith(
+        server,
+        '/api/session/session-1/interrupt',
+        { method: 'POST' },
+      );
     });
 
     it('denies interrupt for a non-allowlisted session', async () => {
@@ -1490,7 +1519,7 @@ describe('PeerService', () => {
       expect(logger.log).toHaveBeenCalledTimes(1);
     });
 
-    it('does not let the create token authorize an update', async () => {
+    it('does not let a literal session id authorize another session', async () => {
       const request = mock();
       const { service, readRequest } = setup(request, {
         allowlist: ['create'],
@@ -1503,20 +1532,20 @@ describe('PeerService', () => {
       expect(readRequest).not.toHaveBeenCalled();
     });
 
-    it('does not let the create token authorize the literal session id "create"', async () => {
-      const request = mock();
-      const { service, readRequest } = setup(request, {
-        allowlist: ['create'],
-      });
+    it('allows an update for an allowlisted session whose id is "create"', async () => {
+      const request = mock(async () => undefined);
+      const { service } = setup(request, { allowlist: ['create'] });
 
       await expect(
         service.updateSession('local', 'create', { model }),
-      ).rejects.toThrow(/Write denied: session not allowlisted/);
-      expect(request).not.toHaveBeenCalled();
-      expect(readRequest).not.toHaveBeenCalled();
+      ).resolves.toEqual({
+        session_id: 'create',
+        updated: ['model'],
+        unchanged: [],
+      });
     });
 
-    it('allows the literal session id "create" through the wildcard', async () => {
+    it('allows a session whose id is "create" through the wildcard', async () => {
       const request = mock(async () => undefined);
       const { service } = setup(request, { allowlist: ['*'] });
 

@@ -24,7 +24,7 @@ test('permission denies prompt-first creation by default', async () => {
   expect(toolText(result)).toContain('Write denied');
 });
 
-test('permission allows create-and-prompt through the create token', async () => {
+test('permission allows create-and-prompt through the write wildcard', async () => {
   const result = await callTool(client, 'session_prompt', {
     server: 'alpha',
     directory: `${ROOT}/work`,
@@ -52,4 +52,24 @@ test('permission denies session_interrupt on a non-allowlisted session', async (
   });
   expect(result.isError).toBe(true);
   expect(toolText(result)).toContain('Write denied');
+});
+
+test('permission allows session_interrupt through the write wildcard', async () => {
+  const created = await callTool(client, 'session_prompt', {
+    server: 'alpha',
+    directory: `${ROOT}/work`,
+    title: 'interrupt-via-wildcard',
+    prompt: 'interrupt-via-wildcard',
+  });
+  expect(created.isError).not.toBe(true);
+  const { session_id: sessionId } = JSON.parse(toolText(created)) as {
+    session_id?: string;
+  };
+  expect(sessionId).toBeDefined();
+
+  const result = await callTool(client, 'session_interrupt', {
+    server: 'alpha',
+    session_id: sessionId,
+  });
+  expect(result.isError).not.toBe(true);
 });

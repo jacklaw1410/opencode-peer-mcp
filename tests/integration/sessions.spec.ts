@@ -123,7 +123,10 @@ test('session_status reports both fixture sessions as idle', async () => {
       session_id: sessionId,
     });
     expect(result.isError).not.toBe(true);
-    expect(JSON.parse(toolText(result))).toMatchObject({ status: 'idle' });
+    expect(JSON.parse(toolText(result))).toMatchObject({
+      status: 'idle',
+      session: { data: { id: sessionId } },
+    });
   }
 });
 

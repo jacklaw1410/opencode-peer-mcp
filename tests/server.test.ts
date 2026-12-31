@@ -99,6 +99,25 @@ describe('createMcpServer', () => {
   });
 });
 
+describe('empty action response', () => {
+  it('serializes an undefined service response as JSON null', async () => {
+    const { client, server } = await connect({
+      interruptSession: mock(async () => undefined),
+    });
+
+    const result = await client.callTool({
+      name: 'session_interrupt',
+      arguments: { server: 'local', session_id: 'session-1' },
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(result.content).toEqual([{ type: 'text', text: 'null' }]);
+
+    await client.close();
+    await server.close();
+  });
+});
+
 describe('session_prompt creation model parameter', () => {
   it('accepts a Model.Ref object and rejects a bare string', async () => {
     const service = {

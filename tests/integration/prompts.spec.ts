@@ -279,10 +279,10 @@ test('session_prompt reports created:false for an existing allowlisted session',
   });
 });
 
-test('the create token authorizes the first prompt but not later prompts to that session', async () => {
+test('the write wildcard authorizes creation and later prompts to that session', async () => {
   const created = await callTool(client, 'session_prompt', {
     server: 'alpha',
-    prompt: 'first prompt from create token',
+    prompt: 'first prompt from write wildcard',
   });
   expect(created.isError).not.toBe(true);
   const parsed = JSON.parse(toolText(created)) as { session_id: string };
@@ -291,20 +291,13 @@ test('the create token authorizes the first prompt but not later prompts to that
   const again = await callTool(client, 'session_prompt', {
     server: 'alpha',
     session_id: parsed.session_id,
-    prompt: 'second prompt from create token',
+    prompt: 'second prompt from write wildcard',
   });
-  expect(again.isError).toBe(true);
-  expect(toolText(again)).toContain('Write denied: session not allowlisted');
-});
-
-test('the create token does not authorize an existing session id "create"', async () => {
-  const result = await callTool(client, 'session_prompt', {
-    server: 'alpha',
-    session_id: 'create',
-    prompt: 'should not reach an existing session',
+  expect(again.isError).not.toBe(true);
+  expect(JSON.parse(toolText(again))).toMatchObject({
+    session_id: parsed.session_id,
+    created: false,
   });
-  expect(result.isError).toBe(true);
-  expect(toolText(result)).toContain('Write denied: session not allowlisted');
 });
 
 test('create denial on a non-allowlisted server records __create__ with created:false', async () => {
